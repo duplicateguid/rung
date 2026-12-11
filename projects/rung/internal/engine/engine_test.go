@@ -236,8 +236,8 @@ func TestClampEffort(t *testing.T) {
 	r.Families[model.FamilyOpus] = rules.FamilyLimits{MinEffort: model.EffortMedium, MaxEffort: model.EffortHigh}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := clampEffort(tt.effort, tt.family, r); got != tt.want {
-				t.Errorf("clampEffort = %s, want %s", got, tt.want)
+			if got := ClampEffort(tt.effort, tt.family, r); got != tt.want {
+				t.Errorf("ClampEffort = %s, want %s", got, tt.want)
 			}
 		})
 	}
