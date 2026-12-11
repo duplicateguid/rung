@@ -1,0 +1,71 @@
+# The adherence report
+
+`audit.BuildReport` compares what a coordinator session spawned with what the selector expects for every block of
+its plan, and prices the calls. It reads sessions only through an `audit.Reader` (Claude Code or GitHub Copilot) and
+never talks to GitHub: a pull-request scope is passed in as plain data (`audit.ReviewScope`). The `rung audit`
+command that drives it is not wired yet.
+
+## Inputs
+
+| Input | Form |
+|---|---|
+| Blocks | The plan's `blocks.json`: a JSON array of descriptors (`audit.LoadBlocks`). Fields a coordinator adds, such as `resolved_model` or `pr`, are ignored; every descriptor field is validated and block ids must be unique. |
+| Rules | The rules config; its `pricing` section prices calls. |
+| Overrides | Optional JSON array of recorded U0 acceptances, `{id, model_family, effort?, reason}` (`audit.LoadOverrides`). An entry without a reason is ignored; one without an effort covers every effort of the family. |
+| Integration branch | Optional; fills `integration_branch` on blocks that lack one. |
+| Scope | Optional pull request: its number, review submission times, and the title, body and head branch of each pull request merged into its head branch. |
+
+A block the selector cannot place (no rule matches, or an override profile off the ladder) is invalid input, like a
+malformed blocks file.
+
+## Matching spawns to blocks
+
+- Spawns without a block id, or that failed to start, never count as sessions. A block whose only attempts failed
+  reports a `spawn_failed` finding.
+- A spawn's block id maps onto a declared id exactly, or by the first hyphen-separated token either way (`C1` names
+  `C1-core`, `D1-docs` names `D1`). An id that matches several declared ids stays unmatched and is listed as ambiguous.
+- An in-process agent whose block id was guessed from its task name or Agent description counts only when the id
+  names a declared block or a PR-comment block. A child session always counts, so its cost never disappears.
+- A child session returned by several spawn calls is costed once; every call still gets its own call findings.
+- A PR-comment (review-fix) block has an id like `R2-...`, `R_...` or `...review fix...`, or a kickoff that asks to
+  address review comments, PR comments or threads.
+
+## Verdicts
+
+The expected pairs of a block are every (family, effort) the selector allows: the block's own pair, its review
+policy's reviewer and fixer or the independent reviewer the rules pick, or a review loop's coordinator and steps.
+Each used pair is:
+
+| Verdict | Meaning |
+|---|---|
+| ok | An expected pair. |
+| effort not recorded | The family is expected but the session log recorded no effort. Reported on its own, never a mismatch. |
+| mismatch | Anything else; a recorded override for the block and pair makes it justified. |
+
+A cloud spawn with no local usage is checked on the pair its call passed, and costed at nothing. Block statuses are
+`ok`, `effort_not_recorded`, `justified`, `mismatch`, `no_session` and `cloud_usage_not_local`.
+
+## Cost
+
+A call costs its billed amount when the log records one, otherwise the price-table rate for its model (cache reads at
+the cached rate, cache writes at their own rate or the input rate). A model with no rate is unpriced: its unbilled
+calls add $0 and the report names it. Every call is counted once, under one role: the coordinator, its in-process
+sub-agents (except agents audited as blocks), sub-coordinators (review loops and decompositions), blocks, task-agent
+blocks, unmatched spawns, or undeclared PR-comment blocks. Spawns whose usage cannot be found are listed, never
+counted as $0.
+
+## Pull-request scope
+
+With a scope, a declared block is kept when a merged block pull request names it, when its spawns do not all name
+another pull request, or, without a session, when nothing was merged. Undeclared spawns are kept when a merged pull
+request names their block or they are a fix round not all aimed at another pull request. Excluded spawns are priced
+and listed apart. PR-comment work is grouped into rounds by the number of reviews submitted before each spawn;
+without a scope it forms one unscoped round.
+
+## Output
+
+`Report.Markdown()` is a summary followed by `## ` sections, whose headings start with the exported `Heading*`
+constants (`## Unmatched spawns`, `## Pair mismatches`, `## PR comment rounds`, `## Spawn calls without`,
+`## Blocks with no session`, and more). `Report.JSON()` is the same data as JSON. `Report.HasFindings()` is true, and
+the exit code 1, when a spawn is unmatched, a mismatch is not justified, a spawn call left its model or effort to the
+default without a recorded override, or an undeclared PR-comment block ran.
