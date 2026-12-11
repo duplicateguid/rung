@@ -196,7 +196,12 @@ func TestTable(t *testing.T) {
 		t.Errorf("--fields --json = %q, want %q", projected.out, want)
 	}
 	assertResult(t, runCLI("", "table"), 2, `"file" not set`)
-	assertResult(t, runCLI("", "table", "--file", file, "--format", "json"), 2, "unknown flag")
+	asFormat := runCLI("", "table", "--file", file, "--format", "json")
+	if asFormat.out != asJSON.out {
+		t.Errorf("--format json = %q, want %q", asFormat.out, asJSON.out)
+	}
+	assertResult(t, runCLI("", "table", "--file", file, "--format", "markdown", "--json"), 2, "conflicts")
+	assertResult(t, runCLI("", "table", "--file", file, "--format", "yaml"), 2, "must be one of auto, markdown, json")
 	assertResult(t, runCLI("", "table", "--file", "nope.json"), 2, "read the descriptors")
 }
 

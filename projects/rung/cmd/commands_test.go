@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"os"
 	"path/filepath"
 	"strings"
@@ -39,7 +41,7 @@ func TestLadder(t *testing.T) {
 	if !strings.Contains(clamped.out, "| P0 | Scout | haiku | medium | P2L |") {
 		t.Errorf("clamped ladder = %q (%s)", clamped.out, clamped.errOut)
 	}
-	assertResult(t, runCLI("", "ladder", "--format", "yaml"), 2, "must be one of markdown, json")
+	assertResult(t, runCLI("", "ladder", "--format", "yaml"), 2, "must be one of auto, markdown, json")
 	assertResult(t, runCLI("", "ladder", "--format", "markdown", "--json"), 2, "conflicts")
 	assertResult(t, runCLI("", "ladder", "--rules", "nope.yaml"), 2, "read rules")
 }
@@ -158,4 +160,73 @@ func TestConfigShow(t *testing.T) {
 	}
 	assertResult(t, runCLI("", "config"), 0)
 	assertResult(t, runCLI("", "config", "bogus"), 2, "unknown command")
+}
+
+// TestStyledTables covers the terminal table of ladder and table, and the formats that bypass it.
+func TestStyledTables(t *testing.T) {
+	sandbox(t)
+	t.Setenv("NO_COLOR", "1")
+	blocks := writeTemp(t, "blocks.json", "["+exploreBlock+"]")
+	commands := map[string][]string{
+		"ladder": {"ladder"},
+		"table":  {"table", "--file", blocks},
+	}
+	headings := map[string]string{"ladder": "PROFILE  NAME", "table": "ID  PATTERN"}
+	for name, args := range commands {
+		piped := runOnTerminal(false, args...)
+		assertResult(t, piped, 0)
+		if !strings.HasPrefix(piped.out, "| ") {
+			t.Errorf("%s piped = %q, want markdown", name, piped.out)
+		}
+		for _, tc := range []struct {
+			label  string
+			extra  []string
+			prefix string
+		}{
+			{"auto", nil, headings[name]},
+			{"explicit auto", []string{"--format", "auto"}, headings[name]},
+			{"markdown", []string{"--format", "markdown"}, "| "},
+			{"json", []string{"--format", "json"}, "["},
+			{"--json", []string{"--json"}, "["},
+		} {
+			t.Run(name+"/"+tc.label, func(t *testing.T) {
+				got := runOnTerminal(true, append(append([]string{}, args...), tc.extra...)...)
+				assertResult(t, got, 0)
+				if !strings.HasPrefix(got.out, tc.prefix) {
+					t.Errorf("output = %q, want prefix %q", got.out, tc.prefix)
+				}
+			})
+		}
+	}
+}
+
+func TestWantsStyledTableOutsideATerminal(t *testing.T) {
+	// The default check reads the real stream: a buffer is never a terminal.
+	got := runCLI("", "ladder")
+	if !strings.HasPrefix(got.out, "| Profile ") {
+		t.Errorf("ladder = %q, want markdown", got.out)
+	}
+}
+
+// TestHelpWording keeps every flag's help text starting with a word that reads well capitalised.
+func TestHelpWording(t *testing.T) {
+	sandbox(t)
+	root := (&app{newGitHub: newGitHub}).newRoot(Streams{})
+	var visit func(c *cobra.Command)
+	visit = func(c *cobra.Command) {
+		c.InheritedFlags().VisitAll(func(f *pflag.Flag) { checkUsage(t, c, f) })
+		c.LocalFlags().VisitAll(func(f *pflag.Flag) { checkUsage(t, c, f) })
+		for _, sub := range c.Commands() {
+			visit(sub)
+		}
+	}
+	visit(root)
+}
+
+func checkUsage(t *testing.T, c *cobra.Command, f *pflag.Flag) {
+	t.Helper()
+	first := strings.Fields(f.Usage + " ")[0]
+	if strings.Contains(first, "-") || strings.Contains(first, ".") || first != strings.ToLower(first) {
+		t.Errorf("%s --%s: usage %q starts with %q, which capitalises badly", c.CommandPath(), f.Name, f.Usage, first)
+	}
 }

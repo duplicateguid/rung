@@ -73,11 +73,18 @@ var tableColumns = []output.Column{
 
 func (a *app) newTableCmd() *cobra.Command {
 	var flags selectionFlags
+	var format *choice
 	cmd := &cobra.Command{
 		Use:   "table",
-		Short: "Print the selections for a blocks file as a markdown table",
-		Args:  cobra.NoArgs,
+		Short: "Print the selections for a blocks file as a table",
+		Long: "Print the selections for a blocks file. The output is a styled table on a terminal and markdown " +
+			"when piped; --format markdown forces markdown.",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			asJSON, err := wantsJSON(cmd, format)
+			if err != nil {
+				return err
+			}
 			s, err := flags.run(cmd)
 			if err != nil {
 				return err
@@ -88,11 +95,13 @@ func (a *app) newTableCmd() *cobra.Command {
 				columns:  tableColumns,
 				markdown: render.Table(responses),
 				asJSON:   func() ([]byte, error) { return model.MarshalJSON(responses) },
-			}.emit(cmd, output.JSONRequested(cmd))
+				styled:   a.wantsStyledTable(cmd, format),
+			}.emit(cmd, asJSON)
 		},
 	}
 	flags.register(cmd, fileUsage)
 	_ = cmd.MarkFlagRequired(flagFile)
+	format = addChoice(cmd, flagFormat, "output format", formatAuto, formatMarkdown, formatJSON)
 	return cmd
 }
 

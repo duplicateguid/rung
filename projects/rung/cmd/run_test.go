@@ -203,3 +203,9 @@ func TestFailingWriter(t *testing.T) {
 type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
+// runOnTerminal runs a command whose output the app takes for a terminal (or not).
+func runOnTerminal(terminal bool, args ...string) result {
+	a := &app{newGitHub: newGitHub, isTerminal: func(io.Writer) bool { return terminal }}
+	return runApp(a, "", args...)
+}
