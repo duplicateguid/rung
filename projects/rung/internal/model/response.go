@@ -9,8 +9,9 @@ import (
 
 // Response is the selection for one descriptor. Field order, names and omission match the Python selector's output
 // exactly: the 14 base fields are always present (null when unset, marked nullable for schema generation; model_id
-// is always null); the review-loop fields follow rationale only
-// for pattern=review_loop; review_policy follows rationale only when the matched rule carries one.
+// is always null); target and selected_family follow rationale only under a target (see engine.ApplyTarget); the
+// review-loop fields follow them only for pattern=review_loop; review_policy comes last, only when the matched rule
+// carries one.
 type Response struct {
 	ID                        string    `json:"id"`
 	Pattern                   Pattern   `json:"pattern"`
@@ -26,6 +27,11 @@ type Response struct {
 	ExecutionLocation         *Location `json:"execution_location" jsonschema:"nullable"`
 	Rule                      string    `json:"rule"`
 	Rationale                 string    `json:"rationale"`
+
+	// Target fields, set only when a target is in effect, so that a response without one matches the Python
+	// selector's. SelectedFamily is the family the rules chose, present only when the target mapped it to another.
+	Target         *string `json:"target,omitempty" jsonschema:"nullable" jsonschema_description:"The agent tool whose family mapping applies; absent (or null) without one."`
+	SelectedFamily *Family `json:"selected_family,omitempty" jsonschema_description:"The family the rules selected, present only when the target mapped it to another model_family."`
 
 	// Review-loop fields (pattern=review_loop only).
 	Coordinator   *Coordinator `json:"coordinator,omitempty"`
