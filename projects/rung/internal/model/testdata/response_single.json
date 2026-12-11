@@ -1,0 +1,16 @@
+{
+  "id": "T1",
+  "pattern": "single",
+  "profile": "P0",
+  "model_family": "haiku",
+  "model_id": null,
+  "effort": "low",
+  "loop_cap": 2,
+  "requires_independent_review": false,
+  "next_on_failure": "P2L",
+  "unit": "task_agent",
+  "pr_target": null,
+  "execution_location": "local",
+  "rule": "R3.5",
+  "rationale": "haiku-low (P0) via R3.5: read-only exploration."
+}

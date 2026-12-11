@@ -1,0 +1,31 @@
+{
+  "id": "S3-ordinary-certain",
+  "pattern": "single",
+  "profile": "P3",
+  "model_family": "sonnet",
+  "model_id": null,
+  "effort": "high",
+  "loop_cap": 2,
+  "requires_independent_review": true,
+  "next_on_failure": "review_loop",
+  "unit": "child_session",
+  "pr_target": "integration",
+  "execution_location": "local",
+  "rule": "R4b",
+  "rationale": "sonnet-high (P3) via R4b: certain code in an ordinary risk domain: single implementer with an independent review (novelty=pattern_exists, spec_precision=exact, verifier=unit_tests).",
+  "review_policy": {
+    "reviewer": {
+      "profile": "P4",
+      "model_family": "opus",
+      "effort": "high",
+      "agent": "reviewer"
+    },
+    "fix": {
+      "profile": "P2",
+      "model_family": "sonnet",
+      "effort": "medium"
+    },
+    "max_fix_rounds": 2,
+    "on_unresolved": "review_loop"
+  }
+}

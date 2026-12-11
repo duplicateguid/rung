@@ -1,0 +1,16 @@
+{
+  "id": "T11",
+  "pattern": "refine_spec",
+  "profile": null,
+  "model_family": null,
+  "model_id": null,
+  "effort": null,
+  "loop_cap": 2,
+  "requires_independent_review": false,
+  "next_on_failure": null,
+  "unit": null,
+  "pr_target": null,
+  "execution_location": null,
+  "rule": "R2b",
+  "rationale": "refine_spec via R2b: block is still too large at depth 1; no nested sub-coordinators."
+}
