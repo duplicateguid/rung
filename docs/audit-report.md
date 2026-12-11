@@ -61,6 +61,16 @@ counts every input token of that call: uncached input, cache reads and cache wri
 Claude Haiku 5.5 above 100,000 tokens. A usage record that sums several calls (`calls` above 1) has no per-call prompt
 length, so it is priced at the base rate and the report notes its model as untiered.
 
+A call's `speed` and `inference_geo`, when the log records them, modify its price, per call and never on a billed
+amount. `pricing.modifiers` lists the speed values priced at the row's own rates (`standard_speeds`) and at its `fast`
+rate (`fast_speeds`), the geo values with no surcharge (`standard_geos`), and each surcharged geo (`geos`) with its
+multiplier and the rate keys it applies to. An empty speed or geo is standard. A fast rate replaces the row and its
+long-prompt tier for every prompt length; a geo multiplier then scales every token category, a long-prompt tier
+included. The default table carries the pricing page's fast rates for Fable 5.2, Mythos 5.2, Opus 5.5 and Opus 5,
+with its caching multipliers applied on top, and its 1.1x US-only multiplier on Claude 4.6 and later models. A speed
+or geo value the table does not list, fast mode on a row without a fast rate, or a geo on a rate it does not list
+makes the call unpriced rather than priced at the standard rate: it adds $0 and the report notes the model and reason.
+
 Every call is counted once, under one role: the coordinator, its in-process sub-agents (except agents audited as
 blocks), sub-coordinators (review loops and decompositions), blocks, task-agent blocks, unmatched spawns, or
 undeclared PR-comment blocks. Spawns whose usage cannot be found are listed, never counted as $0.
