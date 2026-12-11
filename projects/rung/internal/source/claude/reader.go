@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"cmp"
 	"fmt"
 	"io/fs"
 	"os"
@@ -73,7 +74,11 @@ func (r *Reader) Coordinator(id string) (audit.Coordinator, error) {
 	if err != nil {
 		return audit.Coordinator{}, err
 	}
-	coord := audit.Coordinator{ID: id, Source: audit.SourceClaude}
+	meta, _, err := r.desktopSession(id)
+	if err != nil {
+		return audit.Coordinator{}, err
+	}
+	coord := audit.Coordinator{ID: id, Source: audit.SourceClaude, Summary: summary(meta, records)}
 	var cwdAt time.Time
 	// Records of several files are not in time order, so take the earliest of each.
 	for _, rec := range records {
@@ -85,6 +90,21 @@ func (r *Reader) Coordinator(id string) (audit.Coordinator, error) {
 		}
 	}
 	return coord, nil
+}
+
+// summary is the session's title: the desktop app's for a desktop id, else the last one its transcript records,
+// preferring a given title to a generated one.
+func summary(meta desktopSession, records []record) string {
+	var custom, generated string
+	for _, rec := range records {
+		switch rec.Type {
+		case recordCustomTitle:
+			custom = cmp.Or(rawString(rec.CustomTitle), custom)
+		case recordAITitle:
+			generated = cmp.Or(rawString(rec.AITitle), generated)
+		}
+	}
+	return cmp.Or(meta.Title, custom, generated)
 }
 
 // earlier reports whether t is a recorded time before current, or current is not recorded.

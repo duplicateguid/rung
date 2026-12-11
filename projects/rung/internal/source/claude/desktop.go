@@ -16,6 +16,7 @@ type desktopSession struct {
 	LastAssistantCLISessionID string `json:"lastAssistantCliSessionId"`
 	Model                     string `json:"model"`
 	IsArchived                bool   `json:"isArchived"`
+	Title                     string `json:"title"`
 }
 
 // cliSessionIDs lists the transcript ids the metadata names, without duplicates.
