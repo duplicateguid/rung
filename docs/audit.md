@@ -20,7 +20,7 @@ Three pages cover it:
 | The **plan**: a `blocks.json`, the array of descriptors the coordinator selected from | `--blocks`; for Copilot, `~/.copilot/session-state/<id>/files/blocks.json` |
 | The **coordinator session** and what it spawned | `--session`, or `COPILOT_AGENT_SESSION_ID` for Copilot; `--source auto`, `claude` or `copilot` |
 | The **pull request** that closes the work | `--pr owner/repo#n`; for Copilot, the only open default-branch pull request the session created |
-| The **rules** | The user config or `--rules`; the audit re-runs the selector on every descriptor and prices calls with `pricing` |
+| The **rules** | The user config or `--rules`; the audit re-runs the selector on every descriptor, maps its families by the target named after the session's source (`claude` or `copilot`), and prices calls with `pricing` |
 | Recorded **overrides** (optional) | `--overrides`, a JSON array of `{id, model_family, effort?, reason}` |
 
 A spawn is joined to a block by the first line of its kickoff prompt, `Block <id>` (the older `You own block <id>` also

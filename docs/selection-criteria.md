@@ -24,6 +24,7 @@ A profile is a named pair of model family and effort. `rung ladder` prints the l
 
 The response names a model family, never a concrete model id: `model_id` is always `null`, and whoever spawns the
 worker resolves the family to a model. The names above are the defaults; a [config](config.md) can change any row.
+`mai` is a GitHub Copilot family; under the `claude` [target](#targets) P1 and P2L run on haiku instead.
 
 **P4 is the ceiling, and it is reserved for judgment.** There is no frontier profile, and `xhigh` and `max` are never
 selected automatically. A failure at P4 returns `human`, and a person may then choose a higher setting explicitly.
@@ -169,6 +170,70 @@ After the profile is chosen, `execution_location` comes from the `execution` sec
 `child_session`, the pattern is `single`, the profile is P1, P2L or P2, and `work_kind` is not `coordinate` or `plan`.
 Everything else (`review_loop`, `decompose`, task agents, P3 and above) is `local`; `refine_spec` and `human` give
 `null`.
+
+## Targets
+
+Not every agent tool can spawn every family: Claude Code cannot spawn `mai`. Rather than a ladder per tool, the rules
+keep one ladder and map families per tool with the `targets` section of the [config](config.md#targets). The
+built-in `claude` target maps `mai` to `haiku`; the `copilot` target maps nothing.
+
+The target is `--target`, else `RUNG_TARGET`, else the tool rung runs inside (`CLAUDECODE=1` is `claude`, a set
+`COPILOT_AGENT_SESSION_ID` is `copilot`), else none; [commands](commands.md#targets) has the details. The mapping is the
+last step:
+
+1. The rules, the user override (U0) and escalation (R0) select as described above, with the ladder's own families.
+   The rule, the profile, `next_on_failure` and every `escalates_to` are profile ids and are not touched.
+2. Every family in the response is mapped: the block's own, a review loop's coordinator and steps, and a review
+   policy's reviewer and fixer.
+3. A mapped effort is clamped to the new family's range in `families`. An unmapped family keeps its effort.
+
+When the block's own family changes, the response keeps the family the rules chose in `selected_family`, names the
+target in `target`, and the rationale says what runs instead. Without a target neither field appears, and the response
+is the one described in [schema](schema.md#response). `rename.json` is a mechanical edit, which R5 sends to P1:
+
+```json
+{"id": "rename-fields", "work_kind": "mechanical_edit", "writes_code": true, "needs_code_understanding": false,
+ "verifier": "lint_build", "spec_precision": "exact", "novelty": "pattern_exists", "risk_domains": [],
+ "independent_seams": 1, "est_context_tokens": 20000, "depth": 0, "attempt": 0}
+```
+
+```sh
+rung select --target claude < rename.json
+```
+
+```json
+{
+  "id": "rename-fields",
+  "pattern": "single",
+  "profile": "P1",
+  "model_family": "haiku",
+  "model_id": null,
+  "effort": "low",
+  "loop_cap": 2,
+  "requires_independent_review": false,
+  "next_on_failure": "P2L",
+  "unit": "child_session",
+  "pr_target": "integration",
+  "execution_location": "local",
+  "rule": "R5",
+  "rationale": "mai-low (P1) via R5: mechanical edit that needs no code understanding and is machine-verified. Target claude runs mai-low as haiku-low.",
+  "target": "claude",
+  "selected_family": "mai"
+}
+```
+
+Inside Claude Code the same block gets the same answer without the flag:
+
+```sh
+CLAUDECODE=1 rung select --fields model_family,selected_family,target < rename.json
+```
+
+```json
+{"model_family":"haiku","selected_family":"mai","target":"claude"}
+```
+
+The [audit](audit-report.md#verdicts) applies the target named after each session's source, so a Claude Code spawn on
+haiku for a P1 block is what it expects.
 
 ## Effort by kind of work
 
