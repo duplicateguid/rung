@@ -1,0 +1,6 @@
+{
+  "agentType": "fleet-worker",
+  "toolUseId": "toolu_inner",
+  "spawnDepth": 1,
+  "description": "demo"
+}
