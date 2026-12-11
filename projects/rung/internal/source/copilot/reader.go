@@ -79,6 +79,9 @@ func (r *Reader) storeCoordinator(id string) (meta sessionMeta, found bool, err 
 	if len(cwds) > 0 {
 		meta.cwd = cwds[0]
 	}
+	workspace := r.readWorkspace(id)
+	meta.cwd = cmp.Or(meta.cwd, workspace[keyCwd])
+	meta.repository = cmp.Or(meta.repository, workspace[keyRepository])
 	return meta, true, nil
 }
 

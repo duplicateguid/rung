@@ -121,6 +121,38 @@ func TestSpawnsWithoutCoordinatorTime(t *testing.T) {
 	}
 }
 
+func TestArchivedTask(t *testing.T) {
+	task := `{"type":"tool.execution_start","data":{"toolCallId":"t","toolName":"task",` +
+		`"arguments":{"name":"B1"}}}` + "\n"
+	done := `{"type":"tool.execution_complete","data":{"toolCallId":"t","result":{"content":"agent_id: ` +
+		agent3 + `"}}}` + "\n"
+	archive := func(id string) string {
+		return `{"type":"tool.execution_start","data":{"toolName":"archive_session","arguments":{"id":"` + id + `"}}}`
+	}
+	tests := []struct {
+		name, log string
+		want      bool
+	}{
+		{"by agent id", task + done + archive(agent3), true},
+		{"by call id", task + done + archive("t"), true},
+		{"another session", task + done + archive(child1), false},
+		{"empty id without an agent id", task + archive(""), false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			state := t.TempDir()
+			writeFile(t, filepath.Join(state, coordID, eventsFile), tt.log)
+			spawns, _, err := newReader(t, state, "").Spawns(fixtureCoordinator())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(spawns) != 1 || spawns[0].Archived != tt.want {
+				t.Errorf("spawns = %+v, want archived %v", spawns, tt.want)
+			}
+		})
+	}
+}
+
 func TestResultID(t *testing.T) {
 	done := func(content string, success any) object {
 		return object{"success": success, "result": object{keyContent: content}}

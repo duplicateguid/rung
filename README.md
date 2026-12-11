@@ -13,12 +13,12 @@ and validated, so a missing, unknown or null key is an error.
 
 ## Copilot session data
 
-The audit reads GitHub Copilot's local data and never writes to it:
+The audit reads GitHub Copilot's local data:
 
 - `~/.copilot/session-state/<id>/`: `events.jsonl` (spawn calls, archived children, usage) and `workspace.yaml`
   (session metadata). This is the primary source.
-- `~/.copilot/session-store.db`: the session store, opened read-only. It is a fallback and may be missing, partial or
-  out of date.
+- `~/.copilot/session-store.db`: the session store. The audit opens it read-only and never changes its data. It is a
+  fallback and may be missing, partial or out of date.
 
 A child session that the coordinator's log does not show is still found when its first message names a block and it
 was created after the coordinator. Usage of a session comes from its own log, else from the store, never both.
