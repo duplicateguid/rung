@@ -230,7 +230,7 @@ func TestUnpricedCallsAreNoted(t *testing.T) {
 func TestExpectations(t *testing.T) {
 	r := fxRules(t)
 	pairs := func(over map[string]any) []Pair {
-		exp, err := expect(fxDescs(t, fxBlock("x", over))[0], r, model.RootPath)
+		exp, err := expect(fxDescs(t, fxBlock("x", over))[0], r, "", model.RootPath)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -257,7 +257,7 @@ func TestExpectations(t *testing.T) {
 		}
 	}
 	exp, err := expect(fxDescs(t, fxBlock("u0", map[string]any{"user_override": map[string]any{"profile": "P4"}}))[0],
-		r, model.RootPath)
+		r, "", model.RootPath)
 	if err != nil || !exp.hasOverride || exp.pairs[p("opus", fxHigh)] == "" {
 		t.Errorf("override: %+v %v", exp, err)
 	}
@@ -271,7 +271,7 @@ func TestSelectionErrorsAreInvalidInput(t *testing.T) {
 	if !errors.As(err, &invalid) || invalid.Path != "$[0]" {
 		t.Errorf("error %v", err)
 	}
-	if _, err := reviewPair(fxDescs(t, fxPlan[0])[0], r); err == nil {
+	if _, err := reviewPair(fxDescs(t, fxPlan[0])[0], r, ""); err == nil {
 		t.Error("review selection must fail without rules")
 	}
 }
