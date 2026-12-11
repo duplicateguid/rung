@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"time"
 )
 
@@ -15,6 +16,9 @@ import (
 const (
 	recordUser      = "user"
 	recordAssistant = "assistant"
+	// The title records: the one the session was given, and the one generated for it.
+	recordCustomTitle = "custom-title"
+	recordAITitle     = "ai-title"
 )
 
 // Content block types.
@@ -23,6 +27,9 @@ const (
 	blockToolResult = "tool_result"
 	blockText       = "text"
 )
+
+// recordTypes are the lines the reader keeps.
+var recordTypes = []string{recordUser, recordAssistant, recordCustomTitle, recordAITitle}
 
 // record is one transcript line.
 type record struct {
@@ -34,6 +41,8 @@ type record struct {
 	Effort        json.RawMessage `json:"effort"`
 	PerTurnEffort json.RawMessage `json:"perTurnEffort"`
 	Message       message         `json:"message"`
+	CustomTitle   json.RawMessage `json:"customTitle"`
+	AITitle       json.RawMessage `json:"aiTitle"`
 	// ToolUseResult is an object, an array or a string, depending on the tool.
 	ToolUseResult json.RawMessage `json:"toolUseResult"`
 }
@@ -77,7 +86,7 @@ func (m message) blocks() []contentBlock {
 	return blocks
 }
 
-// readTranscripts reads the user and assistant records of the files, in order.
+// readTranscripts reads the user, assistant and title records of the files, in order.
 func readTranscripts(paths []string) ([]record, error) {
 	var records []record
 	for _, path := range paths {
@@ -111,7 +120,7 @@ func decodeRecords(src io.Reader) ([]record, error) {
 	for {
 		line, err := reader.ReadBytes('\n')
 		var rec record
-		if json.Unmarshal(line, &rec) == nil && (rec.Type == recordUser || rec.Type == recordAssistant) {
+		if json.Unmarshal(line, &rec) == nil && slices.Contains(recordTypes, rec.Type) {
 			records = append(records, rec)
 		}
 		if errors.Is(err, io.EOF) {

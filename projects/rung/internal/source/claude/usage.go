@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -24,6 +25,9 @@ type usage struct {
 	OutputDetails struct {
 		ThinkingTokens int64 `json:"thinking_tokens"`
 	} `json:"output_tokens_details"`
+	// Speed and InferenceGeo are read with rawString, so a change of their type does not lose the line.
+	Speed        json.RawMessage `json:"speed"`
+	InferenceGeo json.RawMessage `json:"inference_geo"`
 }
 
 // cacheWrites splits the cache writes by lifetime. Without the split they are counted as 5-minute writes, the API's
@@ -191,6 +195,7 @@ func usageRecord(rec record, u usage, call audit.UsageRecord) audit.UsageRecord 
 	call.CacheWrite5mTokens, call.CacheWrite1hTokens = u.cacheWrites()
 	call.OutputTokens = u.OutputTokens
 	call.ThinkingTokens = u.OutputDetails.ThinkingTokens
+	call.Speed, call.InferenceGeo = rawString(u.Speed), rawString(u.InferenceGeo)
 	return call
 }
 

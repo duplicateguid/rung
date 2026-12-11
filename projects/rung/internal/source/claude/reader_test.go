@@ -52,7 +52,10 @@ func spawnsByCall(t *testing.T, r *Reader) (map[string]audit.SpawnRecord, []audi
 func TestCoordinator(t *testing.T) {
 	want := audit.Coordinator{Source: audit.SourceClaude, CreatedAt: at(1), Cwd: "/work/demo"}
 	for _, id := range []string{coordinatorID, coordDesktopID} {
-		want.ID = id
+		want.ID, want.Summary = id, "Demo run"
+		if id == coordDesktopID {
+			want.Summary = "Demo desktop run"
+		}
 		got, err := fixtureReader().Coordinator(id)
 		if err != nil || got != want {
 			t.Errorf("Coordinator(%s) = %+v, %v; want %+v", id, got, err, want)
@@ -141,6 +144,8 @@ func TestAgentUsage(t *testing.T) {
 	first, second, third := base, base, base
 	first.Timestamp, first.Effort = at(4), "medium"
 	first.CacheWrite5mTokens, first.OutputTokens, first.ThinkingTokens = 7, 9, 3
+	first.Speed, first.InferenceGeo = "standard", "global"
+	second.Speed, second.InferenceGeo = "fast", "global"
 	second.Timestamp, second.Effort, second.InputTokens, second.CacheReadTokens = at(6), "low", 110, 100
 	second.CacheWrite5mTokens, second.OutputTokens, second.ThinkingTokens = 30, 20, 5
 	third.Timestamp, third.InputTokens, third.CacheReadTokens = at(7), 110, 100
@@ -510,5 +515,37 @@ func TestErroredAgentThatRanIsNotFailed(t *testing.T) {
 	}
 	if got, _, err := r.Usage(spawns[0]); err != nil || !slices.Equal(outputs(got), []int64{2}) {
 		t.Errorf("Usage() = %v, %v", outputs(got), err)
+	}
+}
+
+func TestUsageGeography(t *testing.T) {
+	r := fixtureReader()
+	byCall, _ := spawnsByCall(t, r)
+	got, _, err := r.Usage(byCall["toolu_sync"])
+	if err != nil || len(got) != 1 || got[0].Speed != "standard" || got[0].InferenceGeo != "us" {
+		t.Errorf("Usage() = %+v, %v; want a standard call served in us", got, err)
+	}
+}
+
+func TestSummary(t *testing.T) {
+	generated := record{Type: recordAITitle, AITitle: []byte(`"Generated"`)}
+	given := record{Type: recordCustomTitle, CustomTitle: []byte(`"Given"`)}
+	retyped := record{Type: recordCustomTitle, CustomTitle: []byte(`7`)}
+	tests := []struct {
+		name, desktop, want string
+		records             []record
+	}{
+		{"none", "", "", nil},
+		{"generated", "", "Generated", []record{generated}},
+		{"given over generated", "", "Given", []record{given, generated}},
+		{"unreadable keeps the earlier", "", "Given", []record{given, retyped}},
+		{"desktop over transcript", "Desktop", "Desktop", []record{given}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := summary(desktopSession{Title: tt.desktop}, tt.records); got != tt.want {
+				t.Errorf("summary() = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
