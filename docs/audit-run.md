@@ -1,14 +1,14 @@
 # The close-out audit run
 
-`audit.Runner` gates a pull request, builds the adherence report and keeps one comment on the pull request up to
-date. The `rung audit` command that drives it is not wired yet.
+`rung audit` gates a pull request, builds the [adherence report](audit-report.md) and keeps one comment on the pull
+request up to date.
 
 ## Detection
 
 | Setting | Given by | Otherwise |
 |---|---|---|
 | Session | `--session` | `COPILOT_AGENT_SESSION_ID`. Claude Code sessions always need `--session`. |
-| Source | `--source` | Copilot when the session is the one in `COPILOT_AGENT_SESSION_ID`, else the one source that knows the id; a source that cannot be read is an error. |
+| Source | `--source auto\|claude\|copilot` | Copilot when the session is the one in `COPILOT_AGENT_SESSION_ID`, else the one source that knows the id; a source that cannot be read is an error. |
 | Blocks file | `--blocks` | Copilot: `~/.copilot/session-state/<id>/files/blocks.json`. Claude Code needs `--blocks`. |
 | Pull request | `--pr owner/repo#n` | Copilot: the only open default-branch pull request the session created (`create_pull_request`, or a shell command running `gh pr create`). Claude Code needs `--pr`. |
 
@@ -37,5 +37,9 @@ the full report, then the comment rounds, and says so.
 | 1 | Audit findings; comment still posted or printed |
 | 2 | Error: missing input, GitHub failure |
 | 10 | Pull request not ready; nothing posted |
+
+`--json` prints `{outcome, exit_code, report}` on standard output (`report` is null when the pull request is not
+ready) and moves the messages above to standard error. `--rules`, `--overrides` and `--integration-branch` set the
+inputs of the report.
 
 Authentication is the `gh` login (`gh auth login`), or `GH_TOKEN`.

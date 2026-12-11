@@ -1,17 +1,16 @@
 # The adherence report
 
-`audit.BuildReport` compares what a coordinator session spawned with what the selector expects for every block of
-its plan, and prices the calls. It reads sessions only through an `audit.Reader` (Claude Code or GitHub Copilot) and
-never talks to GitHub: a pull-request scope is passed in as plain data (`audit.ReviewScope`). The `rung audit`
-command that drives it is not wired yet.
+The report `rung audit` builds compares what a coordinator session spawned with what the selector expects for every block of
+its plan, and prices the calls. It reads Claude Code and GitHub Copilot session data and is scoped to the pull request
+being audited (see [audit-run.md](audit-run.md)).
 
 ## Inputs
 
 | Input | Form |
 |---|---|
-| Blocks | The plan's `blocks.json`: a JSON array of descriptors (`audit.LoadBlocks`). Fields a coordinator adds, such as `resolved_model` or `pr`, are ignored; every descriptor field is validated and block ids must be unique. |
-| Rules | The rules config; its `pricing` section prices calls. |
-| Overrides | Optional JSON array of recorded U0 acceptances, `{id, model_family, effort?, reason}` (`audit.LoadOverrides`). An entry without a reason is ignored; one without an effort covers every effort of the family. |
+| Blocks | The plan's `blocks.json`: a JSON array of descriptors (`--blocks`). Fields a coordinator adds, such as `resolved_model` or `pr`, are ignored; every descriptor field is validated and block ids must be unique. |
+| Rules | The rules config (`--rules`); its `pricing` section prices calls. |
+| Overrides | Optional JSON array of recorded U0 acceptances, `{id, model_family, effort?, reason}` (`--overrides`). An entry without a reason is ignored; one without an effort covers every effort of the family. |
 | Integration branch | Optional; fills `integration_branch` on blocks that lack one. |
 | Scope | Optional pull request: its number, review submission times, and the title, body and head branch of each pull request merged into its head branch. |
 
