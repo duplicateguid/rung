@@ -2,12 +2,45 @@
 
 A Go CLI that selects the model and effort for a unit of delegated work, and audits what was actually spawned.
 
-rung is under construction: the binary currently only prints its version.
+## Install
 
-## Rules
+Releases carry a Linux amd64 binary only, so the download and self-update are for Linux amd64:
+
+```sh
+gh release download --repo duplicateguid/rung --pattern rung --dir ~/.local/bin
+chmod +x ~/.local/bin/rung
+```
+
+Or build it with Go (such a build reports `dev` and does not update itself):
+
+```sh
+go install github.com/duplicateguid/rung/projects/rung@latest
+```
+
+A release binary checks for a newer release once a day and installs it, using your `gh` login. Set
+`RUNG_NO_UPDATE_CHECK=1` to turn that off, or run `rung update` to update now.
+
+## Use
+
+```sh
+echo '{"id":"B1","work_kind":"explore","writes_code":false,"verifier":"human_read","spec_precision":"clear",
+  "novelty":"adapt_pattern","risk_domains":[],"independent_seams":1,"est_context_tokens":15000,"depth":0,
+  "attempt":0}' | rung select
+
+rung table --file blocks.json   # markdown table of the selections
+rung plan --file blocks.json    # hierarchical plan
+rung ladder                     # each profile's model, effort and escalation
+rung audit --dry-run            # compare what was spawned with what was selected
+```
+
+See [docs/commands.md](docs/commands.md) for every command, flag and exit code.
+
+## Config
 
 The default rules are embedded in the binary from `projects/rung/internal/rules/default.yaml`, which explains the intent of each
-section and rule. A user rules file replaces whole top-level sections of the defaults (`rules`, `ladder`, `pricing`
+section and rule. Your own file is `$XDG_CONFIG_HOME/rung/config.yaml` (`~/.config/rung/config.yaml`); `rung config init`
+writes the defaults there, `rung config show` prints the rules in effect, and `--rules path` uses another file instead.
+A user rules file replaces whole top-level sections of the defaults (`rules`, `ladder`, `pricing`
 and so on). Nothing is deep-merged, so an overridden section must be complete. The merged result is decoded strictly
 and validated, so a missing, unknown or null key is an error.
 
@@ -40,7 +73,7 @@ The files in `schemas/` are generated from the Go types and a test fails when th
 
 | Path | Contents |
 |---|---|
-| `projects/rung/cmd/` | Command line |
+| `projects/rung/cmd/` | The command line, built on [base-cli](https://github.com/duplicateguid/base-cli) |
 | `projects/rung/internal/model/` | Domain types: the selection request (descriptor), response and enums, with strict decoding and validation |
 | `projects/rung/internal/rules/` | The rules config types (ladder, typed rule predicates, templates, price table), their validation, loading and the embedded defaults (`default.yaml`) |
 | `projects/rung/internal/engine/` | The selection engine: the first matching rule, then the user override (U0), then escalation on a retry (R0), producing a response byte-identical to the Python selector's |
@@ -56,7 +89,7 @@ The files in `schemas/` are generated from the Go types and a test fails when th
 
 ## Releases
 
-Until `version.yaml` exists, builds report `dev`, nothing is released and the version check passes. Adding the file turns releases on.
+`version.yaml` holds the version that builds report and releases publish.
 
 Every pull request into `main`, other than a docs-only one, raises the version in `version.yaml`. A push to `main` publishes that version as a GitHub release
 with the Linux binary attached. It also tags the commit
