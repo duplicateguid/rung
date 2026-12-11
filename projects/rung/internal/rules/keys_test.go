@@ -65,7 +65,7 @@ func TestDecodeRejectsMissingAndUnknownKeys(t *testing.T) {
 			d["unit_rules"] = map[string]any{"pr_target_placeholder": "main"}
 		}, "rules.unit_rules: missing required key 'child_session_work_kinds'"},
 		{"section null", func(d map[string]any) { d["escalation"] = nil },
-			"rules.escalation: expected a mapping, got null"},
+			"rules.escalation: must not be null"},
 		{"unknown top", func(d map[string]any) { d["colour"] = "red" }, "rules: unexpected field 'colour'"},
 		{"unknown nested", func(d map[string]any) { section(d, "override")["reject_combined"] = "x" },
 			"rules.override: unexpected field 'reject_combined'"},

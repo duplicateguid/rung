@@ -44,8 +44,8 @@ func (r *Rules) UnmarshalYAML(node *yaml.Node) error {
 }
 
 // CheckKeys checks a generically decoded rules document (maps, slices and scalars, as encoding/json or yaml.v3
-// produce for `any`) against the Rules types: every required key is present and no unknown key appears, at every
-// level. A loader that merges whole sections from several files can call it on the merged document; decoding into
+// produce for `any`) against the Rules types: every required key is present, no unknown key appears and no key,
+// required or optional, is null, at every level. A null would otherwise decode as false, 0 or an empty list. A loader that merges whole sections from several files can call it on the merged document; decoding into
 // Rules calls it anyway. Value types are left to decoding.
 func CheckKeys(raw any) error {
 	return checkStructKeys(RootPath, raw, reflect.TypeFor[Rules]())
@@ -100,12 +100,20 @@ func checkStructKeys(path string, raw any, t reflect.Type) error {
 	}
 	for _, f := range fields {
 		if v, ok := m[f.Name]; ok {
-			if err := checkKeys(model.FieldPath(path, f.Name), v, t.Field(f.Index).Type); err != nil {
+			if err := checkValue(model.FieldPath(path, f.Name), v, t.Field(f.Index).Type); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+// checkValue checks the value of a key that is present.
+func checkValue(path string, raw any, t reflect.Type) error {
+	if raw == nil {
+		return model.Invalid(path, "must not be null")
+	}
+	return checkKeys(path, raw, t)
 }
 
 func checkItemKeys(path string, raw any, elem reflect.Type) error {

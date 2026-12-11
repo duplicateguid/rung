@@ -1,0 +1,323 @@
+# rung's default selection rules, embedded in the binary.
+#
+# A user rules file replaces whole top-level sections of this one (rules, ladder, pricing, ...). Sections are never
+# deep-merged, so a section you override must be written out in full.
+#
+# Why the rules look like this: cost follows context size times the number of calls (times retries) far more than
+# the per-token price or the effort level. So start at the cheapest profile whose failure is cheap to detect,
+# escalate one rung on evidence, and decompose large blocks instead of raising effort.
+
+version: "0.4"
+
+# How many validation failures a worker works through before it hands back to the coordinator.
+loop_cap: 2
+
+# Both orders are lowest first. verifier_order ranks how well a mistake gets caught automatically.
+effort_order: [low, medium, high, xhigh, max]
+verifier_order: [none, human_read, lint_build, unit_tests, failing_test_repro, integration_tests]
+
+# Values assumed when a descriptor leaves a field out.
+defaults:
+  needs_code_understanding: true
+  prior_failure: none
+  user_override: {}
+
+# The effort range each model family accepts; a requested effort outside it is clamped.
+families:
+  haiku: {min_effort: low, max_effort: max}
+  mai: {min_effort: low, max_effort: max}
+  sonnet: {min_effort: low, max_effort: max}
+  opus: {min_effort: low, max_effort: max}
+
+# The ladder, cheapest first. A failed attempt steps to escalates_to. Effort buys deliberation where nothing else
+# catches a mistake: work behind a verifier needs less, and xhigh and max are never selected automatically.
+ladder_order: [P0, P1, P2L, P2, P3, P3b, P4M, P4]
+ladder:
+  # Read-only exploration, triage and log summarising: cheap and re-runnable.
+  P0: {name: Scout, model_family: haiku, effort: low, escalates_to: P2L}
+  # Renames, formatting and bumps that are correct without understanding the code.
+  P1: {name: Mechanical, model_family: mai, effort: low, escalates_to: P2L}
+  # An exact spec, an existing pattern and a verifier.
+  P2L: {name: Build-lite, model_family: mai, effort: medium, escalates_to: P2}
+  # The default implementation profile: adapt a pattern, make small design decisions.
+  P2: {name: Build, model_family: sonnet, effort: medium, escalates_to: P3}
+  # Hard but verifiable work: the verifier is the safety net, so Sonnet can iterate.
+  P3: {name: Build+ (verifiable), model_family: sonnet, effort: high, escalates_to: P4}
+  # With no verifier, correctness is judged by reading, where Opus at low effort does better than Sonnet at high.
+  P3b: {name: Judge-lite (no verifier), model_family: opus, effort: low, escalates_to: P4M}
+  # Judgment is needed but neither the stakes nor the verifier justify high effort.
+  P4M: {name: Reason-lite, model_family: opus, effort: medium, escalates_to: P4}
+  # The automatic ceiling, reserved for judgment. A failure here goes to a human.
+  P4: {name: Reason, model_family: opus, effort: high, escalates_to: human}
+
+# Code-writing blocks that land on these profiles need an independent review.
+review_when_code_profiles: [P3b, P4]
+
+# Mistakes in these domains are silent and tests rarely catch them, so they always get the review loop (R4a).
+# The other risk domains are ordinary: tests usually catch their mistakes if the block is verifiable.
+critical_domains: [security, auth, crypto, secrets]
+
+# Which blocks run as child sessions rather than task agents. Code-writing blocks always do; these lists add others.
+# Only code-writing blocks and these patterns get a PR target.
+unit_rules:
+  child_session_work_kinds: [coordinate, plan]
+  child_session_patterns: [decompose, review_loop]
+  # Used when a descriptor names no integration branch.
+  pr_target_placeholder: integration
+
+# Which blocks may run in the cloud: cheap, single, self-contained implementation work only.
+execution:
+  cloud_enabled: true
+  cloud_profiles: [P1, P2L, P2]
+  cloud_patterns: [single]
+  cloud_excluded_work_kinds: [coordinate, plan]
+
+patterns:
+  # Large blocks are split rather than given more effort. Coordination is bookkeeping and a long-lived context is
+  # the expensive part, so the coordinator runs on Sonnet; deep reasoning is delegated to separate Opus blocks.
+  decompose:
+    persona: coordinator
+    coordinator_profile: P2
+    why: a Sonnet coordinator decomposes and delegates; planning and review are separate Opus blocks
+  # One model writing and then reviewing its own work in one long context is both expensive and the weakest check,
+  # so the loop separates the roles. Sonnet holds the long-lived context and applies the findings (fixing listed
+  # findings is verifiable work); Opus runs in short fresh contexts to implement and, separately, to review with no
+  # memory of having written the code. The loop is bounded and a failed loop is never retried as another one.
+  review_loop:
+    persona: sub-coordinator
+    coordinator_profile: P2
+    implement:
+      by_novelty: {novel: P4M, adapt_pattern: P3b, pattern_exists: P3b}
+      unit: task_agent
+    review: {profile: P4, agent: reviewer, unit: task_agent, fresh_context: true}
+    fix: {profile: P2, unit: task_agent}
+    max_cycles: 2
+    closing_review: true
+    on_exhausted: human
+    why: Opus implements and reviews in fresh contexts, Sonnet coordinates and applies fixes
+
+# R0: a retried block steps one rung up the ladder per failed attempt, so spend grows only on evidence. An
+# ambiguous spec is not a model failure, so it goes back to be refined instead.
+escalation:
+  rule: R0
+  max_attempt: 3
+  ambiguity_failure: worker_escalated_ambiguity
+  ambiguity_why: worker escalated ambiguity, so the spec must be refined
+  exhausted_why: ladder exhausted, so a human decides
+  # A code-writing block that would step into this profile switches to the pattern below instead.
+  code_loop_profile: P4
+  code_loop_pattern: review_loop
+  loop_exhausted_why: the review loop already ran and is never retried as another loop, so a human decides
+  loop_escalation_note: escalated {attempt} step(s) after failure into the review loop
+  # Efforts above anything the ladder selects: only a user can ask for them, and nothing sits above them.
+  off_ladder_efforts: [xhigh, max]
+  off_ladder_why: off-ladder user override has nothing above it, so a human decides
+  override_note: user override set starting profile {profile}
+
+# U0: the user override, applied after the ordered rules. It never removes a review that the rules demand.
+override:
+  rule: U0
+  profile_note: user override set profile {profile}
+  # The size rules that a single or profile override skips, so the risk and review rules still apply.
+  single_skips: [R2, R2b]
+  decompose_rule: R2
+  decompose_why: decomposition explicitly requested by the user (user_override.pattern=decompose)
+
+# Evaluated top to bottom; the first match wins, so the order matters.
+rules:
+  # An ambiguous spec is the defect, not the model. Reading and planning work is exempt.
+  - id: R1
+    when:
+      all:
+        - {field: spec_precision, op: eq, value: ambiguous}
+        - {field: work_kind, op: not_in, value: [review, security_review, explore, plan]}
+    then: {pattern: refine_spec}
+    why: spec is ambiguous; the spec is the defect, not the model
+
+  # Large blocks, by independent seams or estimated context, are split at the top level.
+  - id: R2
+    when:
+      all:
+        - {field: work_kind, op: in, value: [implement, debug, test]}
+        - any:
+            - {field: independent_seams, op: gte, value: 3}
+            - {field: est_context_tokens, op: gt, value: 150000}
+        - {field: depth, op: eq, value: 0}
+    then: {pattern: decompose}
+    why: block is large or has 3+ independent seams at depth 0, so a coordinator decomposes it
+
+  # A child that is still too large goes back to planning: there are no nested sub-coordinators.
+  - id: R2b
+    when:
+      all:
+        - {field: work_kind, op: in, value: [implement, debug, test]}
+        - any:
+            - {field: independent_seams, op: gte, value: 3}
+            - {field: est_context_tokens, op: gt, value: 150000}
+        - {field: depth, op: gt, value: 0}
+    then: {pattern: refine_spec}
+    why: block is still too large at depth 1; no nested sub-coordinators
+
+  # The plan fixes every later model and effort choice, so risky planning gets high effort.
+  - id: R3.0a
+    when:
+      all:
+        - {field: work_kind, op: eq, value: plan}
+        - {field: risk_domains, op: nonempty}
+    then: {pattern: single, profile: P4}
+    why: planning risky work
+
+  # Other planning still needs judgment, so Opus at medium is the floor.
+  - id: R3.0b
+    when: {field: work_kind, op: eq, value: plan}
+    then: {pattern: single, profile: P4M}
+    why: planning is the reasoning-heavy work the coordinator delegates; Opus/medium is the floor
+
+  # Coordination is bookkeeping, merging and reconciliation, so it stays on Sonnet.
+  - id: R3.1
+    when: {field: work_kind, op: eq, value: coordinate}
+    then: {pattern: single, profile: P2}
+    why: coordination is bookkeeping; planning and review are separate Opus sessions/blocks
+
+  # Reviewers are the last line of defence: high effort for security and risky diffs, medium otherwise.
+  - id: R3.2
+    when: {field: work_kind, op: eq, value: security_review}
+    then: {pattern: single, profile: P4}
+    why: security review
+
+  - id: R3.3
+    when:
+      all:
+        - {field: work_kind, op: eq, value: review}
+        - {field: risk_domains, op: nonempty}
+    then: {pattern: single, profile: P4}
+    why: review of a block with elevated risk domains
+
+  - id: R3.4
+    when: {field: work_kind, op: eq, value: review}
+    then: {pattern: single, profile: P4M}
+    why: review without elevated risk
+
+  # Read-only and cheap to re-run. Large contexts are flagged because they move into a higher price tier.
+  - id: R3.5
+    when: {field: work_kind, op: eq, value: explore}
+    then: {pattern: single, profile: P0}
+    why: read-only exploration
+    flag_context_over: 100000
+
+  # Risky code is looped when it is in a critical domain, or when it is uncertain (novel, partly specified or
+  # verified by less than unit tests), because then the cheap safety net is missing. The deciding inputs are echoed
+  # so that a reviewer can challenge a descriptor that claims certainty it does not have.
+  - id: R4a
+    when:
+      all:
+        - {field: writes_code, op: eq, value: true}
+        - {field: risk_domains, op: nonempty}
+        - any:
+            - {field: risk_domains, op: intersects, value_ref: critical_domains}
+            - {field: novelty, op: eq, value: novel}
+            - {field: spec_precision, op: eq, value: partial}
+            - {field: verifier, op: verifier_lt, value: unit_tests}
+    then: {pattern: review_loop, review: true}
+    why: risky code that is in a critical domain, novel, partly specified or weakly verified
+    echo_inputs: true
+
+  # A certain, tested block in an ordinary risk domain does not need Opus to write it: Sonnet implements, Opus
+  # reviews and Sonnet fixes, falling back to the loop when findings stay unresolved.
+  - id: R4b
+    when:
+      all:
+        - {field: writes_code, op: eq, value: true}
+        - {field: risk_domains, op: nonempty}
+    then:
+      pattern: single
+      profile: P3
+      review: true
+      review_policy: {reviewer_profile: P4, fix_profile: P2, max_fix_rounds: 2, on_unresolved: review_loop}
+    why: "certain code in an ordinary risk domain: single implementer with an independent review"
+    echo_inputs: true
+
+  # Mechanical and machine-verified.
+  - id: R5
+    when:
+      all:
+        - {field: needs_code_understanding, op: eq, value: false}
+        - {field: verifier, op: verifier_gte, value: lint_build}
+    then: {pattern: single, profile: P1}
+    why: mechanical edit that needs no code understanding and is machine-verified
+
+  # A failing test is an oracle, so Sonnet at high effort can iterate against it.
+  - id: R6.1
+    when:
+      all:
+        - {field: work_kind, op: eq, value: debug}
+        - {field: verifier, op: eq, value: failing_test_repro}
+    then: {pattern: single, profile: P3}
+    why: debugging with a failing-test repro
+
+  # Without a repro nothing catches a wrong hypothesis, so a code fix gets an independent check.
+  - id: R6.2
+    when: {field: work_kind, op: eq, value: debug}
+    then: {pattern: single, profile: P4, code_pattern: review_loop}
+    why: debugging without a failing-test repro
+
+  # No automatic verifier: the less there is to copy, the stronger the model, and every case is reviewed.
+  - id: R7.1
+    when:
+      all:
+        - {field: verifier, op: in, value: [none, human_read]}
+        - {field: novelty, op: eq, value: pattern_exists}
+    then: {pattern: single, profile: P2, review: true}
+    why: no automatic verifier, in-repo pattern exists
+
+  - id: R7.2
+    when:
+      all:
+        - {field: verifier, op: in, value: [none, human_read]}
+        - {field: novelty, op: eq, value: adapt_pattern}
+    then: {pattern: single, profile: P3b, review: true}
+    why: no automatic verifier, pattern must be adapted
+
+  - id: R7.3
+    when: {field: verifier, op: in, value: [none, human_read]}
+    then: {pattern: single, profile: P4M, review: true}
+    why: no automatic verifier and novel work
+
+  # Verifiable work: the cheapest code-aware profile for exact copies of a pattern.
+  - id: R8.1
+    when:
+      all:
+        - {field: spec_precision, op: eq, value: exact}
+        - {field: novelty, op: eq, value: pattern_exists}
+    then: {pattern: single, profile: P2L}
+    why: verifiable, exact spec, pattern exists
+
+  # Hard but checkable. R8.3 comes before R8.2 because R8.2 is the catch-all.
+  - id: R8.3
+    when:
+      any:
+        - {field: novelty, op: eq, value: novel}
+        - {field: spec_precision, op: eq, value: partial}
+    then: {pattern: single, profile: P3}
+    why: verifiable, but novel or partially specified
+
+  - id: R8.2
+    when: {all: []}
+    then: {pattern: single, profile: P2}
+    why: verifiable, default build
+
+# The audit's price table, in US dollars per million tokens. A call with a billed amount uses that instead. Rows
+# without cache-write rates price cache writes at the input rate. A model that no row matches is unpriced.
+pricing:
+  rates:
+    haiku: {input: 0.10, cached_input: 0.01, output: 0.50}
+    sonnet: {input: 2.00, cached_input: 0.10, output: 10.00}
+    opus: {input: 4.00, cached_input: 0.20, output: 20.00}
+    mai-flash: {input: 0.20, cached_input: 0.02, output: 1.20}
+  # Matched against the lower-cased model id; the first match wins.
+  models:
+    - {match: haiku, rate: haiku}
+    - {match: sonnet, rate: sonnet}
+    - {match: opus, rate: opus}
+    # MAI Code 1.x Flash only: there are no verified mai-code-2 rates, so Code 2 stays unpriced unless billed.
+    - {match: 'mai-code-1\b|mai-flash', rate: mai-flash}
