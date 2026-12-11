@@ -337,6 +337,27 @@
     "rationale": {
       "type": "string"
     },
+    "target": {
+      "oneOf": [
+        {
+          "type": "string",
+          "description": "The agent tool whose family mapping applies; absent (or null) without one."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "selected_family": {
+      "type": "string",
+      "enum": [
+        "haiku",
+        "mai",
+        "sonnet",
+        "opus"
+      ],
+      "description": "The family the rules selected, present only when the target mapped it to another model_family."
+    },
     "coordinator": {
       "$ref": "#/$defs/Coordinator"
     },
