@@ -48,11 +48,12 @@ A cloud spawn with no local usage is checked on the pair its call passed, and co
 ## Cost
 
 A call costs its billed amount when the log records one, otherwise the price-table rate for its model (cache reads at
-the cached rate, cache writes at their own rate or the input rate). A model with no rate is unpriced: its unbilled
-calls add $0 and the report names it. Every call is counted once, under one role: the coordinator, its in-process
-sub-agents (except agents audited as blocks), sub-coordinators (review loops and decompositions), blocks, task-agent
-blocks, unmatched spawns, or undeclared PR-comment blocks. Spawns whose usage cannot be found are listed, never
-counted as $0.
+the cached rate, 5-minute and 1-hour cache writes each at their own rate, or at the input rate when a row has none).
+The default Claude rows carry Anthropic's published cache-read and cache-write rates; the source and fetch date are
+noted in `default.yaml`. A model with no rate is unpriced: its unbilled calls add $0 and the report names it. Every
+call is counted once, under one role: the coordinator, its in-process sub-agents (except agents audited as blocks),
+sub-coordinators (review loops and decompositions), blocks, task-agent blocks, unmatched spawns, or undeclared
+PR-comment blocks. Spawns whose usage cannot be found are listed, never counted as $0.
 
 ## Pull-request scope
 
