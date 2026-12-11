@@ -26,6 +26,7 @@ const (
 	segRule               = "rule"
 	segPersona            = "persona"
 	segWhy                = "why"
+	segFamilies           = "families"
 )
 
 const (
@@ -37,12 +38,13 @@ const (
 
 // Validate checks the whole config: enum values, orders that must list every effort and verifier once, ladder
 // references, family effort bounds, pattern templates, escalation and override settings, every rule's predicate and
-// action, note templates and the price table. Errors are *model.ValidationError under RootPath.
+// action, note templates, the targets' names and family mappings, and the price table. Errors are
+// *model.ValidationError under RootPath.
 func (r *Rules) Validate() error {
 	checks := []func() error{
 		r.checkTexts, r.checkLoopCap, r.checkOrders, r.checkFamilies, r.checkLadder, r.checkDefaults, r.checkProfileLists,
 		r.checkUnitRules, r.checkExecution, r.checkDecompose, r.checkLoop, r.checkEscalation, r.checkRuleList,
-		r.checkOverride, r.checkPricing,
+		r.checkOverride, r.checkTargets, r.checkPricing,
 	}
 	return firstFailure(checks)
 }
@@ -155,7 +157,7 @@ func (r *Rules) checkOrders() error {
 
 func (r *Rules) checkFamilies() error {
 	if len(r.Families) == 0 {
-		return model.Invalid(rulesPath("families"), msgEmpty)
+		return model.Invalid(rulesPath(segFamilies), msgEmpty)
 	}
 	for _, f := range slices.Sorted(maps.Keys(r.Families)) {
 		if err := r.checkFamily(f, r.Families[f]); err != nil {
@@ -166,7 +168,7 @@ func (r *Rules) checkFamilies() error {
 }
 
 func (r *Rules) checkFamily(f model.Family, limits FamilyLimits) error {
-	path := rulesPath("families", string(f))
+	path := rulesPath(segFamilies, string(f))
 	if err := model.CheckEnum(path, f); err != nil {
 		return err
 	}
@@ -220,7 +222,7 @@ func (r *Rules) checkRung(p model.Profile, rung Rung) error {
 	}
 	famPath := model.FieldPath(path, "model_family")
 	if _, ok := r.Families[rung.ModelFamily]; !ok {
-		return model.Invalid(famPath, "%q is not a key of rules.families", string(rung.ModelFamily))
+		return model.Invalid(famPath, msgNotFamilyKey, string(rung.ModelFamily))
 	}
 	if err := model.CheckEnum(model.FieldPath(path, "effort"), rung.Effort); err != nil {
 		return err

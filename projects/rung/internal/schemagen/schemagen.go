@@ -52,6 +52,7 @@ const (
 	keyOp       = "op"
 	keyValue    = "value"
 	keyValueRef = "value_ref"
+	keyTargets  = "targets"
 )
 
 // FileName is the file a schema is committed as under schemas/.
@@ -144,6 +145,8 @@ func configSchema() *jsonschema.Schema {
 	s := reflectSchema(t, "rung config")
 	s.Required = nil
 	addKeyEnums(s, s.Definitions, t, map[reflect.Type]bool{})
+	targets, _ := s.Properties.Get(keyTargets)
+	targets.PropertyNames = &jsonschema.Schema{Type: typeString, Pattern: rules.TargetNamePattern}
 	narrowOverridePattern(s.Definitions)
 	setPredicateForms(s.Definitions[reflect.TypeFor[rules.Predicate]().Name()])
 	return s

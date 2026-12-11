@@ -306,6 +306,17 @@ rules:
     then: {pattern: single, profile: P2}
     why: verifiable, default build
 
+# Per agent tool, the families it cannot spawn and what to run instead. The ladder and the rules above stay shared:
+# a selection is mapped after the rules, the override and escalation, and its effort is then clamped to the mapped
+# family's range. The target is --target, else RUNG_TARGET, else detected (CLAUDECODE=1 is claude,
+# COPILOT_AGENT_SESSION_ID is copilot); without one nothing is mapped. The audit maps each session by its source.
+# Claude Code cannot spawn mai, so it runs those profiles on haiku.
+targets:
+  claude:
+    families: {mai: haiku}
+  copilot:
+    families: {}
+
 # The audit's price table, in US dollars per million tokens. A call with a billed amount uses that instead. Rows
 # without cache-write rates price cache writes at the input rate. A model that no row matches is unpriced.
 #

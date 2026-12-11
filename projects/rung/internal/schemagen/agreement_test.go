@@ -35,10 +35,16 @@ func setWhen(when map[string]any) mutation {
 }
 
 const (
-	keyVersion = "version"
-	keyBogus   = "bogus"
-	keyLadder  = "ladder"
+	keyVersion  = "version"
+	keyBogus    = "bogus"
+	keyLadder   = "ladder"
+	keyFamilies = "families"
 )
+
+// setTarget sets the targets section to one target with the given family mapping.
+func setTarget(name string, families map[string]any) mutation {
+	return set(map[string]any{name: map[string]any{keyFamilies: families}}, keyTargets)
+}
 
 // loadRules runs a document through the rules decoder and validator.
 func loadRules(t *testing.T, doc map[string]any) error {
@@ -79,7 +85,7 @@ func TestConfigSchemaAgreesWithLoader(t *testing.T) {
 		{"missing deep key", drop("closing_review", "patterns", "review_loop"), false},
 		{"unknown profile", set("P9", "coordinator_profile", "patterns", "decompose"), false},
 		{"unknown ladder key", set(object(rulesDocument(t), keyLadder, "P0"), "P9", keyLadder), false},
-		{"unknown family key", set(map[string]any{"min_effort": "low", "max_effort": "max"}, "gpt", "families"), false},
+		{"unknown family key", set(map[string]any{"min_effort": "low", "max_effort": "max"}, "gpt", keyFamilies), false},
 		{"unknown novelty key", set("P0", "odd", "patterns", "review_loop", "implement", "by_novelty"), false},
 		{"bad next", set("nowhere", "escalates_to", keyLadder, "P0"), false},
 		{"human next", set("human", "escalates_to", keyLadder, "P0"), true},
@@ -100,6 +106,15 @@ func TestConfigSchemaAgreesWithLoader(t *testing.T) {
 		{"unknown value_ref", setWhen(map[string]any{
 			"field": "risk_domains", "op": "intersects", "value_ref": keyBogus,
 		}), false},
+		{"targets", setTarget("claude", map[string]any{"mai": "haiku"}), true},
+		{"target mapping nothing", setTarget("a-1", map[string]any{}), true},
+		{"target name", setTarget("Claude", map[string]any{}), false},
+		{"target name digit", setTarget("1x", map[string]any{}), false},
+		{"target mapped to an unknown family", setTarget("x", map[string]any{"mai": "gpt"}), false},
+		{"target mapping an unknown family", setTarget("x", map[string]any{"gpt": "haiku"}), false},
+		{"target without families", set(map[string]any{"x": map[string]any{}}, keyTargets), false},
+		{"target unknown key", set(map[string]any{"x": map[string]any{keyFamilies: map[string]any{}, keyBogus: 1}},
+			keyTargets), false},
 	}
 	s := compile(t, Config)
 	for _, tt := range tests {
@@ -127,6 +142,7 @@ func TestConfigSchemaPartialFile(t *testing.T) {
 		{"empty file", map[string]any{}, true},
 		{"one scalar section", map[string]any{keyVersion: "1"}, true},
 		{"one whole section", map[string]any{keyLadder: full[keyLadder]}, true},
+		{"targets section", defaultSections(t, keyTargets), true},
 		{"incomplete section", map[string]any{"execution": map[string]any{"cloud_enabled": false}}, false},
 		{"unknown section", map[string]any{keyBogus: 1}, false},
 	}
@@ -278,4 +294,15 @@ func TestConfigSchemaAgreesOnPriceModifiers(t *testing.T) {
 			}
 		})
 	}
+}
+
+// defaultSections is the named sections of the embedded default rules file, as a user file would hold them.
+func defaultSections(t *testing.T, names ...string) map[string]any {
+	t.Helper()
+	all := defaultDocument(t)
+	out := make(map[string]any, len(names))
+	for _, name := range names {
+		out[name] = all[name]
+	}
+	return out
 }
