@@ -37,15 +37,34 @@ type expectation struct {
 	hasOverride bool
 }
 
-// expect runs the selector on one block. A selection error (no rule matched, an override profile off the ladder)
-// is invalid input, reported at the block's path.
-func expect(d model.Descriptor, r *rules.Rules, path string) (expectation, error) {
+// sourceTarget is the target whose family mapping applies to a source's spawns: the target named after the source
+// (claude, copilot), or none when the rules define no such target.
+func sourceTarget(s Source, r *rules.Rules) string {
+	if _, ok := r.Target(string(s)); ok {
+		return string(s)
+	}
+	return ""
+}
+
+// selectFor runs the selector on d and maps the selection onto target ("" for none), as `rung select` does
+// inside that agent tool.
+func selectFor(d model.Descriptor, r *rules.Rules, target string) (model.Response, error) {
 	resp, err := engine.Select(d, r)
+	if err != nil {
+		return model.Response{}, err
+	}
+	return engine.ApplyTarget(resp, target, r)
+}
+
+// expect runs the selector on one block, mapped onto target. A selection error (no rule matched, an override
+// profile off the ladder) is invalid input, reported at the block's path.
+func expect(d model.Descriptor, r *rules.Rules, target, path string) (expectation, error) {
+	resp, err := selectFor(d, r, target)
 	if err != nil {
 		return expectation{}, model.Invalid(path, "%v", err)
 	}
 	withDefaults := d.WithDefaults(r.Defaults)
-	pairs, err := expectedPairs(resp, withDefaults, r)
+	pairs, err := expectedPairs(resp, withDefaults, r, target)
 	if err != nil {
 		return expectation{}, model.Invalid(path, "%v", err)
 	}
@@ -92,7 +111,7 @@ func setDefault(pairs map[Pair]string, pair Pair, role string) {
 // expectedPairs lists every pair the selector allows for the block: a review loop's coordinator and steps; else the
 // block's own pair plus its review policy's reviewer and fixer, or the independent reviewer the rules would pick.
 // A pattern without a model (refine_spec, human) expects no spawn at all.
-func expectedPairs(resp model.Response, d model.Descriptor, r *rules.Rules) (map[Pair]string, error) {
+func expectedPairs(resp model.Response, d model.Descriptor, r *rules.Rules, target string) (map[Pair]string, error) {
 	pairs := map[Pair]string{}
 	if resp.Pattern == model.PatternReviewLoop {
 		if c := resp.Coordinator; c != nil {
@@ -113,7 +132,7 @@ func expectedPairs(resp model.Response, d model.Descriptor, r *rules.Rules) (map
 		return pairs, nil
 	}
 	if resp.RequiresIndependentReview {
-		review, err := reviewPair(d, r)
+		review, err := reviewPair(d, r, target)
 		if err != nil {
 			return nil, err
 		}
@@ -125,9 +144,9 @@ func expectedPairs(resp model.Response, d model.Descriptor, r *rules.Rules) (map
 // reviewSuffix names the synthetic review block of a block that requires an independent review.
 const reviewSuffix = "-review"
 
-// reviewPair is the pair the selector picks for an independent read-only review of the block: same risk domains
-// and depth, a clear spec, an adapted pattern, verified by a human read.
-func reviewPair(d model.Descriptor, r *rules.Rules) (Pair, error) {
+// reviewPair is the pair the selector picks, mapped onto target, for an independent read-only review of the block:
+// same risk domains and depth, a clear spec, an adapted pattern, verified by a human read.
+func reviewPair(d model.Descriptor, r *rules.Rules, target string) (Pair, error) {
 	risks := d.RiskDomains
 	if risks == nil {
 		risks = []model.RiskDomain{}
@@ -142,7 +161,7 @@ func reviewPair(d model.Descriptor, r *rules.Rules) (Pair, error) {
 	if err != nil {
 		return Pair{}, fmt.Errorf("review descriptor: %w", err)
 	}
-	resp, err := engine.Select(review, r)
+	resp, err := selectFor(review, r, target)
 	if err != nil {
 		return Pair{}, fmt.Errorf("review selection: %w", err)
 	}

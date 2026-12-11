@@ -243,7 +243,7 @@ func BuildReport(in Input) (*Report, error) {
 		return nil, errNoInput
 	}
 	blocks := withIntegrationBranch(in.Blocks, in.IntegrationBranch)
-	exps, err := expectAll(blocks, in.Rules)
+	exps, err := expectAll(blocks, in.Rules, sourceTarget(in.Coordinator.Source, in.Rules))
 	if err != nil {
 		return nil, err
 	}
@@ -261,11 +261,11 @@ func BuildReport(in Input) (*Report, error) {
 	return rep, nil
 }
 
-// expectAll runs the selector on every block, in order.
-func expectAll(blocks []model.Descriptor, r *rules.Rules) ([]expectation, error) {
+// expectAll runs the selector on every block, in order, mapping each selection onto target ("" for none).
+func expectAll(blocks []model.Descriptor, r *rules.Rules, target string) ([]expectation, error) {
 	out := make([]expectation, 0, len(blocks))
 	for i, d := range blocks {
-		exp, err := expect(d, r, model.IndexPath(model.RootPath, i))
+		exp, err := expect(d, r, target, model.IndexPath(model.RootPath, i))
 		if err != nil {
 			return nil, err
 		}
