@@ -30,5 +30,6 @@ cheapest profile whose failure is cheap to detect, escalate one rung on evidence
 raise effort. Work with no automatic verifier, or in a domain where mistakes are silent, gets an independent review.
 
 Selection is one function of the descriptor: the first matching rule wins, then an optional user override, and on a retry
-the result steps up the ladder. The schemas in [`schemas/`](../schemas) describe the request, the response and the
+the result steps up the ladder. Last, a [target](selection-criteria.md#targets) maps families the spawning tool cannot
+run, such as `mai` in Claude Code, onto ones it can. The schemas in [`schemas/`](../schemas) describe the request, the response and the
 config file; `rung schema` prints them.

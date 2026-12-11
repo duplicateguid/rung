@@ -79,7 +79,7 @@ A `plan` block with `writes_code: true`, or with `user_override.pattern: decompo
 | `id` | string | Echo of the request `id`. |
 | `pattern` | `single`, `decompose`, `review_loop`, `refine_spec`, `human` | `single`: spawn one worker. `decompose`: spawn a P2 sub-coordinator. `review_loop`: spawn a sub-coordinator that runs the implement, review and fix loop ([review loop](use-cases/review-loop.md)). `refine_spec`: return to the coordinator, no worker. `human`: the ladder is exhausted, `attempt >= 3`, or an off-ladder override has nothing above it. |
 | `profile` | `P0`, `P1`, `P2L`, `P2`, `P3`, `P3b`, `P4M`, `P4`, or `null` | The ladder rung; `null` for `refine_spec`, `human` and `review_loop` (the loop's rungs are in `coordinator` and `steps`). |
-| `model_family` | `haiku`, `mai`, `sonnet`, `opus`, or `null` | The family only, never a concrete model id. Which families exist is the `families` section of the config. |
+| `model_family` | `haiku`, `mai`, `sonnet`, `opus`, or `null` | The family only, never a concrete model id. Which families exist is the `families` section of the config. Under a [target](selection-criteria.md#targets) it is the mapped family. |
 | `model_id` | always `null` | Left for the caller to resolve from the live model list. |
 | `effort` | `low` to `max`, or `null` | The effort to pass. The ladder never yields `xhigh` or `max`; only `user_override.effort` can, clamped to the family's range. |
 | `loop_cap` | integer | Validation failures a worker may absorb before returning to the coordinator (default 2). |
@@ -95,7 +95,9 @@ A `plan` block with `writes_code: true`, or with `user_override.pattern: decompo
 | `on_exhausted` | `human` | `review_loop` only: what happens if the closing review still blocks. |
 | `review_policy` | object | R4b only: `{reviewer, fix, max_fix_rounds, on_unresolved}`. The single block is reviewed, fixed, and converted to the loop after `max_fix_rounds` unresolved rounds. |
 | `rule` | string | The rule that fired, such as `R8.3`, `R0` or `U0(R8.2)`. The audit trail. |
-| `rationale` | string | Generated text naming the profile, the rule and the reason. |
+| `rationale` | string | Generated text naming the profile, the rule and the reason. Under a target that changed the family, it ends with what the target runs instead. |
+| `target` | string; absent without a target | The [target](selection-criteria.md#targets) whose family mapping applied. Every `model_family` in the response is mapped by it. |
+| `selected_family` | `haiku`, `mai`, `sonnet`, `opus`; absent unless mapped | The family the rules chose for the block, present only when the target mapped it to a different `model_family`. |
 
 The output flags are in [commands](commands.md): `--fields` keeps only some response fields, and `rung table` and
 `rung plan` render a whole blocks file. A worked response for each shape is on the [use cases](use-cases/README.md).

@@ -114,7 +114,7 @@ rung select --rules rules-unknown.yaml < s3.json
 ```
 
 ```text
-error: rules-unknown.yaml: rules: unexpected field 'bogus'; allowed fields: version, loop_cap, effort_order, verifier_order, defaults, families, ladder_order, ladder, review_when_code_profiles, critical_domains, unit_rules, execution, patterns, escalation, override, rules, pricing
+error: rules-unknown.yaml: rules: unexpected field 'bogus'; allowed fields: version, loop_cap, effort_order, verifier_order, defaults, families, ladder_order, ladder, review_when_code_profiles, critical_domains, unit_rules, execution, patterns, escalation, override, rules, targets, pricing
 # exit status 2
 ```
 
@@ -123,6 +123,8 @@ error: rules-unknown.yaml: rules: unexpected field 'bogus'; allowed fields: vers
 - **Change the model or effort of a profile** (for example the scout): edit the profile's row in `ladder`. Because
   `ladder` is replaced as a whole, copy the whole section from `rung config show` and edit the row.
 - **Add a model family**: add it to `families` with its effort bounds, and point a `ladder` row at it.
+- **Run a family on another one in one tool**: edit that tool's entry in `targets` ([config](config.md#targets)); the
+  ladder and the rules stay the same for every tool.
 - **Add or change a profile**: edit `ladder` and add the profile to `ladder_order` too (they must list the same keys),
   then fix every `escalates_to` chain that should reach it.
 - **Add or reorder a rule**: insert it in `rules` at the right priority with a unique `id` and a `why`. The order

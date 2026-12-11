@@ -30,6 +30,7 @@ with no catch-all loads, but `rung select` fails (exit 2) for a descriptor that 
 | `escalation` | R0: `max_attempt`, the ambiguity failure value and the text for each outcome, `code_loop_profile` and `code_loop_pattern` (the profile whose step becomes a review loop), and `off_ladder_efforts`. |
 | `override` | U0: the rule skipped by `pattern: single` (`single_skips`), the rule forced by `pattern: decompose` and its reason, and the notes. |
 | `rules` | The ordered list of rules. Each has an `id`, a `when` predicate, a `then` action and a `why`. |
+| `targets` | Per agent tool, the model families it runs in place of ones it cannot spawn; optional. See below. |
 | `pricing` | The audit's price table; optional. See below. |
 
 A file that overrides a section replaces it whole. Writing only `critical_domains` changes only that section; writing
@@ -77,11 +78,60 @@ model id wins; a model that matches nothing is unpriced) and `modifiers` (the sp
 change a call's price). The comments of the default file give the source and the date of its figures; prices change,
 so check them before relying on a cost.
 
+## Targets
+
+`targets` maps model families per agent tool. The ladder and the rules are shared by every tool, and a selection is
+mapped only after the rules, the user override and escalation have made it, so a target changes which family runs a
+profile, never which profile is chosen. Each target has one key, `families`, from a family the tool cannot spawn to
+the family it runs instead; a family without an entry is unchanged. The built-in targets:
+
+```yaml
+targets:
+  claude:
+    families: {mai: haiku}
+  copilot:
+    families: {}
+```
+
+A target name matches `[a-z][a-z0-9-]*`. Both sides of a mapping must be families, and the family mapped to must have
+limits in `families`, because the effort is clamped to its range. Which target applies, and how the response shows the
+mapping, is in [selection criteria](selection-criteria.md#targets).
+
+Like any section, a `targets` in your file replaces the built-in one whole, so list every target you use. To run the
+mai profiles on Sonnet in Claude Code:
+
+```yaml
+# Claude Code runs the mai profiles on sonnet instead of haiku.
+targets:
+  claude:
+    families: {mai: sonnet}
+  copilot:
+    families: {}
+```
+
+```sh
+rung ladder --rules rules-targets.yaml --target claude
+```
+
+| Profile | Name | Model family | Effort | Escalates to |
+|---|---|---|---|---|
+| P0 | Scout | haiku | low | P2L |
+| P1 | Mechanical | sonnet (from mai) | low | P2L |
+| P2L | Build-lite | sonnet (from mai) | medium | P2 |
+| P2 | Build | sonnet | medium | P3 |
+| P3 | Build+ (verifiable) | sonnet | high | P4 |
+| P3b | Judge-lite (no verifier) | opus | low | P4M |
+| P4M | Reason-lite | opus | medium | P4 |
+| P4 | Reason | opus | high | human |
+
 ## Look at the rules in effect
 
 ```sh
 rung ladder
 ```
+
+Run outside an agent tool, or with `--target ''`, it prints the ladder with no target. Inside Claude Code it maps the
+families for `claude`, as `rung ladder --target claude` does.
 
 | Profile | Name | Model family | Effort | Escalates to |
 |---|---|---|---|---|
