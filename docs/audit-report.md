@@ -48,12 +48,22 @@ A cloud spawn with no local usage is checked on the pair its call passed, and co
 ## Cost
 
 A call costs its billed amount when the log records one, otherwise the price-table rate for its model (cache reads at
-the cached rate, 5-minute and 1-hour cache writes each at their own rate, or at the input rate when a row has none).
-The default Claude rows carry Anthropic's published cache-read and cache-write rates; the source and fetch date are
-noted in `default.yaml`. A model with no rate is unpriced: its unbilled calls add $0 and the report names it. Every
-call is counted once, under one role: the coordinator, its in-process sub-agents (except agents audited as blocks),
-sub-coordinators (review loops and decompositions), blocks, task-agent blocks, unmatched spawns, or undeclared
-PR-comment blocks. Spawns whose usage cannot be found are listed, never counted as $0.
+the cached rate, 5-minute and 1-hour cache writes each at their own rate, or at the input rate when a row has none). A
+model is matched against the ordered `pricing.models` patterns, first match wins: the default table has one row per
+Claude model on Anthropic's pricing page (the source and fetch date are noted in `default.yaml`), matched by version
+with or without a dated suffix (`claude-opus-4-1-20250805`), so `4-1` never matches `4-10`; family patterns at the end
+price an unlisted version at the newest model's rates. A model with no rate is unpriced: its unbilled calls add $0 and
+the report names it.
+
+A rate row may carry a `long_prompt` tier (`above_input_tokens` plus its own input, cached-input, output and optional
+cache-write rates). It replaces the row's rates for a call whose prompt is longer than the threshold, where the prompt
+counts every input token of that call: uncached input, cache reads and cache writes. The default table uses it for
+Claude Haiku 5.5 above 100,000 tokens. A usage record that sums several calls (`calls` above 1) has no per-call prompt
+length, so it is priced at the base rate and the report notes its model as untiered.
+
+Every call is counted once, under one role: the coordinator, its in-process sub-agents (except agents audited as
+blocks), sub-coordinators (review loops and decompositions), blocks, task-agent blocks, unmatched spawns, or
+undeclared PR-comment blocks. Spawns whose usage cannot be found are listed, never counted as $0.
 
 ## Pull-request scope
 
