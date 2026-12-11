@@ -6,6 +6,7 @@ import (
 
 	"github.com/duplicateguid/rung/projects/rung/internal/model"
 	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"go.yaml.in/yaml/v3"
 )
 
 // mutation edits a decoded JSON document in place.
@@ -172,6 +173,60 @@ func TestRequestSchemaAgreesWithDecoder(t *testing.T) {
 			}
 			if _, _, err := model.DecodeDescriptors(data); (err == nil) != tt.valid {
 				t.Errorf("decoder: valid = %v, want %v: %v", err == nil, tt.valid, err)
+			}
+		})
+	}
+}
+
+// defaultDocument is the embedded default rules file, decoded generically.
+func defaultDocument(t *testing.T) map[string]any {
+	t.Helper()
+	var doc map[string]any
+	if err := yaml.Unmarshal(rules.DefaultYAML(), &doc); err != nil {
+		t.Fatal(err)
+	}
+	return doc
+}
+
+func TestDefaultRulesValidateAgainstConfigSchema(t *testing.T) {
+	if err := validate(t, compile(t, Config), defaultDocument(t)); err != nil {
+		t.Fatalf("the embedded default rules do not satisfy the config schema: %v", err)
+	}
+}
+
+// TestConfigSchemaAgreesOnPriceTiers checks the long-prompt tier of a rate row in the schema and the loader.
+func TestConfigSchemaAgreesOnPriceTiers(t *testing.T) {
+	tier := []string{"pricing", "rates", "haiku-5.5", "long_prompt"}
+	row := tier[:3]
+	tests := []struct {
+		name   string
+		mutate mutation
+		valid  bool
+	}{
+		{"default tier", func(map[string]any) {}, true},
+		{"tier omitted", drop("long_prompt", row...), true},
+		{"tier empty", set(map[string]any{}, "long_prompt", row...), false},
+		{"tier null", set(nil, "long_prompt", row...), false},
+		{"tier unknown key", set(1, keyBogus, tier...), false},
+		{"tier without threshold", drop("above_input_tokens", tier...), false},
+		{"zero threshold", set(0, "above_input_tokens", tier...), false},
+		{"fractional threshold", set(1.5, "above_input_tokens", tier...), false},
+		{"negative tier rate", set(-1, "output", tier...), false},
+		{"tier cache writes omitted", func(doc map[string]any) {
+			delete(object(doc, tier...), "cache_write_5m")
+			delete(object(doc, tier...), "cache_write_1h")
+		}, true},
+	}
+	s := compile(t, Config)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := defaultDocument(t)
+			tt.mutate(doc)
+			if err := validate(t, s, doc); (err == nil) != tt.valid {
+				t.Errorf("schema: valid = %v, want %v: %v", err == nil, tt.valid, err)
+			}
+			if err := loadRules(t, doc); (err == nil) != tt.valid {
+				t.Errorf("loader: valid = %v, want %v: %v", err == nil, tt.valid, err)
 			}
 		})
 	}
