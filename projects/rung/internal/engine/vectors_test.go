@@ -2,12 +2,11 @@ package engine
 
 // Parity with the Python selector. testdata/vectors.json holds its test vectors, whose expected objects may name
 // only some response keys; testdata/responses.json holds its full output for the same descriptors, in the same
-// order. Engine-dependent tests skip while Select returns ErrNotImplemented.
+// order.
 
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -96,12 +95,9 @@ func descriptorOf(t *testing.T, name string) model.Descriptor {
 	return model.Descriptor{}
 }
 
-func selectOrSkip(t *testing.T, d model.Descriptor, r *rules.Rules) model.Response {
+func mustSelect(t *testing.T, d model.Descriptor, r *rules.Rules) model.Response {
 	t.Helper()
 	got, err := Select(d, r)
-	if errors.Is(err, ErrNotImplemented) {
-		t.Skip(err)
-	}
 	if err != nil {
 		t.Fatalf("Select(%s): %v", d.ID, err)
 	}
@@ -174,7 +170,7 @@ func TestVectors(t *testing.T) {
 	r := loadRules(t)
 	for i, v := range loadVectors(t) {
 		t.Run(v.Name, func(t *testing.T) {
-			got := selectOrSkip(t, decodeDescriptor(t, v.Descriptor), r)
+			got := mustSelect(t, decodeDescriptor(t, v.Descriptor), r)
 			encoded, err := model.MarshalJSON(got)
 			if err != nil {
 				t.Fatal(err)
