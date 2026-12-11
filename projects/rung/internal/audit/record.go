@@ -203,6 +203,12 @@ type UsageRecord struct {
 	// Calls is the number of model calls the record sums; 0 and 1 both mean one call. An aggregated record (more
 	// than one call) has no per-call prompt length, so a long-prompt price tier cannot be applied to it.
 	Calls int `json:"calls,omitempty"`
+	// Speed is the call's speed setting, verbatim (Claude: "standard" or "fast"); empty when the source did not
+	// record one, which prices the call at standard speed.
+	Speed string `json:"speed,omitempty"`
+	// InferenceGeo is where the call was served, verbatim (Claude: "global" or a region); empty when the source did
+	// not record one, which prices the call without a regional multiplier.
+	InferenceGeo string `json:"inference_geo,omitempty"`
 }
 
 // CallCount is the number of model calls the record stands for.
