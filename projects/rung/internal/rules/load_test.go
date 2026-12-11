@@ -18,6 +18,21 @@ func pageRate(input, write5m, write1h, hits, output float64) Rate {
 	return Rate{Input: input, CacheWrite5m: write5m, CacheWrite1h: write1h, CachedInput: hits, Output: output}
 }
 
+// Prompt caching multipliers from the page, relative to the base input rate. They apply on top of fast-mode rates.
+const (
+	pageWrite5m = 1.25
+	pageWrite1h = 2
+)
+
+// pageFast is a row of the page's fast-mode table (input and output) with the page's caching multipliers applied
+// to the fast input rate; hits is the model's own cache-hit multiplier.
+func pageFast(input, output, hits float64) *FastRate {
+	return &FastRate{
+		Input: input, Output: output, CachedInput: input * hits,
+		CacheWrite5m: input * pageWrite5m, CacheWrite1h: input * pageWrite1h,
+	}
+}
+
 // pricingPage transcribes https://platform.claude.com/docs/en/about-claude/pricing (fetched 2026-12-11) apart
 // from default.yaml, so a typo in either fails TestDefaultMatchesFixture. The Python audit had only family rows
 // (haiku, sonnet, opus at the 5.5 rates, without cache-write rates); these replace them.
@@ -29,11 +44,17 @@ func pricingPage() map[string]Rate {
 	opus45 := pageRate(5, 6.25, 10, 0.50, 25)
 	opus4 := pageRate(15, 18.75, 30, 1.50, 75)
 	sonnet4 := pageRate(3, 3.75, 6, 0.30, 15)
+	fable52 := pageRate(8, 10, 16, 0.20, 40)
+	fable52.Fast = pageFast(16, 80, 0.025)
+	opus55 := pageRate(4, 5, 8, 0.20, 20)
+	opus55.Fast = pageFast(8, 40, 0.05)
+	opus5 := pageRate(5, 6.25, 10, 0.50, 25)
+	opus5.Fast = pageFast(10, 50, 0.1)
 	return map[string]Rate{
-		"fable-5.2": pageRate(8, 10, 16, 0.20, 40), "mythos-5.2": pageRate(8, 10, 16, 0.20, 40),
+		"fable-5.2": fable52, "mythos-5.2": fable52,
 		"fable-5.1": pageRate(10, 12.50, 20, 0.25, 50), "mythos-5.1": pageRate(10, 12.50, 20, 0.25, 50),
 		"fable-5": pageRate(10, 12.50, 20, 1, 50), "mythos-5": pageRate(10, 12.50, 20, 1, 50),
-		"opus-5.5": pageRate(4, 5, 8, 0.20, 20), "opus-5": opus45,
+		"opus-5.5": opus55, "opus-5": opus5,
 		"opus-4.8": opus45, "opus-4.7": opus45, "opus-4.6": opus45, "opus-4.5": opus45,
 		"opus-4.1": opus4, "opus-4": opus4,
 		"sonnet-5.5": pageRate(2, 2.50, 4, 0.10, 10), "sonnet-5": pageRate(2, 2.50, 4, 0.20, 10),
@@ -44,6 +65,9 @@ func pricingPage() map[string]Rate {
 
 // mai-flash is the one non-Claude row; it has no cache-write rates.
 var maiFlash = Rate{Input: 0.20, CachedInput: 0.02, Output: 1.20}
+
+// noModifiersYAML ends a pricing section with modifiers that list no value.
+const noModifiersYAML = "  modifiers: {standard_speeds: [], fast_speeds: [], standard_geos: [], geos: []}\n"
 
 func writeRules(t *testing.T, content string) string {
 	t.Helper()
@@ -83,6 +107,21 @@ func TestDefaultMatchesFixture(t *testing.T) {
 			}
 		}
 		t.Errorf("rate keys %v, want %d keys", got.Pricing.RateKeys(), len(rates))
+	}
+	if !reflect.DeepEqual(got.Pricing.Modifiers, pageModifiers()) {
+		t.Errorf("modifiers %+v, want %+v", got.Pricing.Modifiers, pageModifiers())
+	}
+}
+
+// pageModifiers transcribes the page's data residency pricing: US-only inference costs 1.1x on Claude 4.6 and later
+// models; global, the default, is standard. "standard" is the speed Claude usage records carry by default.
+func pageModifiers() PriceModifiers {
+	return PriceModifiers{
+		StandardSpeeds: []string{"standard"}, FastSpeeds: []string{"fast"}, StandardGeos: []string{"global"},
+		Geos: []GeoPrice{{Geo: "us", Multiplier: 1.1, Rates: []string{
+			"fable-5.2", "mythos-5.2", "fable-5.1", "mythos-5.1", "fable-5", "mythos-5", "opus-5.5", "opus-5",
+			"opus-4.8", "opus-4.7", "opus-4.6", "sonnet-5.5", "sonnet-5", "sonnet-4.6", "haiku-5.5",
+		}}},
 	}
 }
 
@@ -145,10 +184,57 @@ func TestRateForPrompt(t *testing.T) {
 	}
 }
 
+func TestForCall(t *testing.T) {
+	pricing := testPricing()
+	sonnet, haiku := pricing.Rates["sonnet"], pricing.Rates["haiku"]
+	tiered := haiku
+	tiered.LongPrompt = &RateTier{AboveInputTokens: 1, Input: 9, CachedInput: 9, Output: 9}
+	tiered.Fast = &FastRate{Input: 3, CachedInput: 0.3, Output: 15, CacheWrite5m: 4, CacheWrite1h: 6}
+	fastSonnet := Rate{Input: 4, CachedInput: 0.2, Output: 20}
+	tests := []struct {
+		name, key  string
+		rate       Rate
+		speed, geo string
+		want       CallRate
+		err        string
+	}{
+		{name: "unrecorded", key: "sonnet", rate: sonnet, want: CallRate{Rate: sonnet, Multiplier: 1}},
+		{name: "standard global", key: "sonnet", rate: sonnet, speed: "standard", geo: "global",
+			want: CallRate{Rate: sonnet, Multiplier: 1}},
+		{name: "fast", key: "sonnet", rate: sonnet, speed: "fast", want: CallRate{Rate: fastSonnet, Multiplier: 1}},
+		{name: "fast in the US", key: "sonnet", rate: sonnet, speed: "fast", geo: "us",
+			want: CallRate{Rate: fastSonnet, Multiplier: 1.1}},
+		{name: "fast drops the tier", key: "haiku", rate: tiered, speed: "fast",
+			want: CallRate{Rate: Rate{Input: 3, CachedInput: 0.3, Output: 15, CacheWrite5m: 4, CacheWrite1h: 6},
+				Multiplier: 1}},
+		{name: "no fast rate", key: "haiku", rate: haiku, speed: "fast", err: `rate "haiku" has no fast-mode price`},
+		{name: "unknown speed", key: "sonnet", rate: sonnet, speed: "turbo",
+			err: `speed "turbo" is not in the price table`},
+		{name: "unknown geo", key: "sonnet", rate: sonnet, geo: "eu",
+			err: `inference geo "eu" is not in the price table`},
+		{name: "geo not on the rate", key: "haiku", rate: haiku, geo: "us",
+			err: `inference geo "us" has no price for rate "haiku"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := pricing.ForCall(tt.key, tt.rate, tt.speed, tt.geo)
+			if tt.err != "" {
+				if err == nil || err.Error() != tt.err || got != (CallRate{}) {
+					t.Fatalf("ForCall = %+v, %v, want error %q", got, err, tt.err)
+				}
+				return
+			}
+			if err != nil || !reflect.DeepEqual(got, tt.want) {
+				t.Fatalf("ForCall = %+v, %v, want %+v", got, err, tt.want)
+			}
+		})
+	}
+}
+
 func TestLoadLongPromptTier(t *testing.T) {
 	section := func(tier string) string {
 		return "pricing:\n  rates:\n    x: {input: 1, cached_input: 0.1, output: 5" + tier + "}\n" +
-			"  models: [{match: x, rate: x}]\n"
+			"  models: [{match: x, rate: x}]\n" + noModifiersYAML
 	}
 	r := mustLoad(t, writeRules(t, section("")))
 	if r.Pricing.Rates["x"].LongPrompt != nil {
@@ -187,10 +273,12 @@ func TestLoadOverrides(t *testing.T) {
 		{"unquoted version keeps its text", "version: 1.0\n", func(r *Rules) { r.Version = "1.0" }},
 		{"list section is replaced", "critical_domains: [billing]\n",
 			func(r *Rules) { r.CriticalDomains = []model.RiskDomain{model.RiskDomain("billing")} }},
-		{"map section is not deep-merged", "pricing:\n  rates: {x: {input: 1, cached_input: 1, output: 1}}\n  models: []\n",
+		{"map section is not deep-merged",
+			"pricing:\n  rates: {x: {input: 1, cached_input: 1, output: 1}}\n  models: []\n" + noModifiersYAML,
 			func(r *Rules) {
 				r.Pricing = Pricing{Rates: map[string]Rate{"x": {Input: 1, CachedInput: 1, Output: 1}},
-					Models: []ModelPrice{}}
+					Models: []ModelPrice{}, Modifiers: PriceModifiers{StandardSpeeds: []string{},
+						FastSpeeds: []string{}, StandardGeos: []string{}, Geos: []GeoPrice{}}}
 			}},
 		{"aliases within the file",
 			"review_when_code_profiles: &p [P4]\nexecution: {cloud_enabled: true, cloud_profiles: *p, " +
