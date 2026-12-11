@@ -18,6 +18,8 @@ type Coordinator struct {
 	Cwd string `json:"cwd,omitempty"`
 	// Repository is owner/name, when the source records it.
 	Repository string `json:"repository,omitempty"`
+	// Summary is the session's title or summary, when the source records one; the report is labelled with it.
+	Summary string `json:"summary,omitempty"`
 }
 
 // UsageOrigin says where a session's or spawn's usage records came from.
