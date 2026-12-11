@@ -11,6 +11,9 @@ vars:
   # Empty history (or a source archive) must not break the build.
   COMMIT:
     sh: git rev-parse --short HEAD 2>/dev/null || echo unknown
+  # A local build reports the version in version.yaml with a pre-release suffix. That compares lower than the release
+  # of the same version, so a development build still updates itself to it. Without a version.yaml it stays "dev".
+  DEV_VERSION: '{{if eq .VERSION "dev"}}dev{{else}}{{.VERSION}}-dev-{{.COMMIT}}{{end}}'
   BUILD_DATE:
     sh: date -u +%Y-%m-%dT%H:%M:%SZ
 
@@ -19,6 +22,21 @@ tasks:
     cmds:
       - task: build
       - task: test
+
+  dev:
+    desc: Build a development version of rung and install it to ~/bin
+    cmds:
+      - task: build
+        vars: {BUILD_VERSION: '{{.DEV_VERSION}}'}
+      - task: install
+
+  install:
+    desc: Install the built rung to ~/bin, with PATH and bash completion set up in ~/.bashrc
+    vars:
+      INSTALL_SCRIPT: '{{.ROOT_DIR}}/scripts/install.sh'
+    cmds:
+      - sh '{{.INSTALL_SCRIPT}}' '{{.EXECUTABLE}}'
+    silent: true
 
   build:
     desc: Build the standalone Go executable
@@ -29,7 +47,7 @@ tasks:
       - >-
         CGO_ENABLED=0 go build -trimpath
         -ldflags '-s -w
-        -X {{.PACKAGE}}/cmd.Version={{.VERSION}}
+        -X {{.PACKAGE}}/cmd.Version={{.BUILD_VERSION | default .VERSION}}
         -X {{.PACKAGE}}/cmd.GitCommit={{.COMMIT}}
         -X {{.PACKAGE}}/cmd.BuildDate={{.BUILD_DATE}}'
         -o '{{.EXECUTABLE}}' .

@@ -17,6 +17,13 @@ Or build it with Go (such a build reports `dev` and does not update itself):
 go install github.com/duplicateguid/rung/projects/rung@latest
 ```
 
+To build from a checkout and install it, run `task dev` (or `task install` to install the binary `task build` made).
+It copies `rung` to `~/bin`, adds `~/bin` to `PATH` in `~/.bashrc` if it is missing, writes bash completion to
+`~/.config/rung/rung.completion` and sources it from `~/.bashrc`. Running it again changes nothing in `~/.bashrc`. A
+`rung` found elsewhere on `PATH` is reported, never removed. The build reports the version in `version.yaml` with a
+`-dev-<commit>` suffix, which sorts below the release of that version, so `rung update` and the daily check replace it
+with that release when it comes out.
+
 A release binary checks for a newer release once a day and installs it, using your `gh` login. Set
 `RUNG_NO_UPDATE_CHECK=1` to turn that off, or run `rung update` to update now.
 
@@ -27,7 +34,7 @@ echo '{"id":"B1","work_kind":"explore","writes_code":false,"verifier":"human_rea
   "novelty":"adapt_pattern","risk_domains":[],"independent_seams":1,"est_context_tokens":15000,"depth":0,
   "attempt":0}' | rung select
 
-rung table --file blocks.json   # markdown table of the selections (blocks.json is an array of descriptors)
+rung table --file blocks.json   # table of the selections, markdown when piped (blocks.json is an array of descriptors)
 rung plan --file blocks.json    # hierarchical plan
 rung ladder                     # each profile's model, effort and escalation
 rung audit --dry-run            # compare what was spawned with what was selected
@@ -80,6 +87,7 @@ The Go module is in `projects/rung/`; run `task` from the repository root.
 ```sh
 task test    # gofmt, go vet, race tests and an 85% coverage gate
 task build   # static binary at artifacts/rung
+task dev     # build a development version and install it to ~/bin
 ```
 
 The files in `schemas/` are generated from the Go types and a test fails when they are stale. Regenerate them with
