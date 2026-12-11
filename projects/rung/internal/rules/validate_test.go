@@ -271,6 +271,11 @@ func TestFormatNote(t *testing.T) {
 		{"user override set profile {profile}", "user override set profile P4"},
 		{"{{profile}} is {profile}", "{profile} is P4"},
 		{"no placeholder", "no placeholder"},
+		{"{{{profile}}}", "{P4}"},
+		{"{{{{profile}}}}", "{{profile}}"},
+		{"}}{{", "}{"},
+		{"{profile}{profile}", "P4P4"},
+		{"{other} {profile", "{other} {profile"},
 	}
 	for _, tt := range tests {
 		if got := FormatNote(tt.tmpl, placeholderProfile, "P4"); got != tt.want {
