@@ -1,0 +1,1153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Action": {
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "enum": [
+            "single",
+            "decompose",
+            "review_loop",
+            "refine_spec",
+            "human"
+          ]
+        },
+        "profile": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        "review": {
+          "type": "boolean"
+        },
+        "code_pattern": {
+          "type": "string",
+          "enum": [
+            "single",
+            "decompose",
+            "review_loop",
+            "refine_spec",
+            "human"
+          ]
+        },
+        "review_policy": {
+          "$ref": "#/$defs/ReviewPolicyTemplate"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "pattern"
+      ]
+    },
+    "DecomposeTemplate": {
+      "properties": {
+        "persona": {
+          "type": "string"
+        },
+        "coordinator_profile": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "persona",
+        "coordinator_profile",
+        "why"
+      ]
+    },
+    "Defaults": {
+      "properties": {
+        "needs_code_understanding": {
+          "type": "boolean"
+        },
+        "prior_failure": {
+          "type": "string",
+          "enum": [
+            "none",
+            "validation_failed",
+            "worker_escalated_ambiguity",
+            "loop_cap_hit",
+            "review_rejected"
+          ]
+        },
+        "user_override": {
+          "$ref": "#/$defs/UserOverride"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "needs_code_understanding",
+        "prior_failure",
+        "user_override"
+      ]
+    },
+    "Escalation": {
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "max_attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ambiguity_failure": {
+          "type": "string",
+          "enum": [
+            "none",
+            "validation_failed",
+            "worker_escalated_ambiguity",
+            "loop_cap_hit",
+            "review_rejected"
+          ]
+        },
+        "ambiguity_why": {
+          "type": "string"
+        },
+        "exhausted_why": {
+          "type": "string"
+        },
+        "code_loop_profile": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        "code_loop_pattern": {
+          "type": "string",
+          "enum": [
+            "single",
+            "decompose",
+            "review_loop",
+            "refine_spec",
+            "human"
+          ]
+        },
+        "loop_exhausted_why": {
+          "type": "string"
+        },
+        "loop_escalation_note": {
+          "type": "string"
+        },
+        "off_ladder_efforts": {
+          "items": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ]
+          },
+          "type": "array"
+        },
+        "off_ladder_why": {
+          "type": "string"
+        },
+        "override_note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "rule",
+        "max_attempt",
+        "ambiguity_failure",
+        "ambiguity_why",
+        "exhausted_why",
+        "code_loop_profile",
+        "code_loop_pattern",
+        "loop_exhausted_why",
+        "loop_escalation_note",
+        "off_ladder_efforts",
+        "off_ladder_why",
+        "override_note"
+      ]
+    },
+    "Execution": {
+      "properties": {
+        "cloud_enabled": {
+          "type": "boolean"
+        },
+        "cloud_profiles": {
+          "items": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2L",
+              "P2",
+              "P3",
+              "P3b",
+              "P4M",
+              "P4"
+            ]
+          },
+          "type": "array"
+        },
+        "cloud_patterns": {
+          "items": {
+            "type": "string",
+            "enum": [
+              "single",
+              "decompose",
+              "review_loop",
+              "refine_spec",
+              "human"
+            ]
+          },
+          "type": "array"
+        },
+        "cloud_excluded_work_kinds": {
+          "items": {
+            "type": "string",
+            "enum": [
+              "coordinate",
+              "plan",
+              "review",
+              "security_review",
+              "explore",
+              "mechanical_edit",
+              "docs",
+              "implement",
+              "test",
+              "debug"
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "cloud_enabled",
+        "cloud_profiles",
+        "cloud_patterns",
+        "cloud_excluded_work_kinds"
+      ]
+    },
+    "FamilyLimits": {
+      "properties": {
+        "min_effort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "max_effort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "min_effort",
+        "max_effort"
+      ]
+    },
+    "FixStep": {
+      "properties": {
+        "profile": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "child_session",
+            "task_agent"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "profile",
+        "unit"
+      ]
+    },
+    "ImplementStep": {
+      "properties": {
+        "by_novelty": {
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2L",
+              "P2",
+              "P3",
+              "P3b",
+              "P4M",
+              "P4"
+            ]
+          },
+          "propertyNames": {
+            "type": "string",
+            "enum": [
+              "pattern_exists",
+              "adapt_pattern",
+              "novel"
+            ]
+          },
+          "type": "object"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "child_session",
+            "task_agent"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "by_novelty",
+        "unit"
+      ]
+    },
+    "LoopTemplate": {
+      "properties": {
+        "persona": {
+          "type": "string"
+        },
+        "coordinator_profile": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        "implement": {
+          "$ref": "#/$defs/ImplementStep"
+        },
+        "review": {
+          "$ref": "#/$defs/ReviewStep"
+        },
+        "fix": {
+          "$ref": "#/$defs/FixStep"
+        },
+        "max_cycles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "closing_review": {
+          "type": "boolean"
+        },
+        "on_exhausted": {
+          "type": "string",
+          "enum": [
+            "single",
+            "decompose",
+            "review_loop",
+            "refine_spec",
+            "human"
+          ]
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "persona",
+        "coordinator_profile",
+        "implement",
+        "review",
+        "fix",
+        "max_cycles",
+        "closing_review",
+        "on_exhausted",
+        "why"
+      ]
+    },
+    "ModelPrice": {
+      "properties": {
+        "match": {
+          "type": "string"
+        },
+        "rate": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "match",
+        "rate"
+      ]
+    },
+    "Override": {
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "profile_note": {
+          "type": "string"
+        },
+        "single_skips": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "decompose_rule": {
+          "type": "string"
+        },
+        "decompose_why": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "rule",
+        "profile_note",
+        "single_skips",
+        "decompose_rule",
+        "decompose_why"
+      ]
+    },
+    "Patterns": {
+      "properties": {
+        "decompose": {
+          "$ref": "#/$defs/DecomposeTemplate"
+        },
+        "review_loop": {
+          "$ref": "#/$defs/LoopTemplate"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "decompose",
+        "review_loop"
+      ]
+    },
+    "Predicate": {
+      "oneOf": [
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "any"
+                ]
+              },
+              {
+                "required": [
+                  "field"
+                ]
+              },
+              {
+                "required": [
+                  "op"
+                ]
+              },
+              {
+                "required": [
+                  "value"
+                ]
+              },
+              {
+                "required": [
+                  "value_ref"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "all"
+          ],
+          "title": "all"
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "all"
+                ]
+              },
+              {
+                "required": [
+                  "field"
+                ]
+              },
+              {
+                "required": [
+                  "op"
+                ]
+              },
+              {
+                "required": [
+                  "value"
+                ]
+              },
+              {
+                "required": [
+                  "value_ref"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "any"
+          ],
+          "title": "any"
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "all"
+                ]
+              },
+              {
+                "required": [
+                  "any"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "field",
+            "op"
+          ],
+          "title": "field/op"
+        }
+      ],
+      "properties": {
+        "all": {
+          "items": {
+            "$ref": "#/$defs/Predicate"
+          },
+          "type": "array"
+        },
+        "any": {
+          "items": {
+            "$ref": "#/$defs/Predicate"
+          },
+          "type": "array"
+        },
+        "field": {
+          "type": "string",
+          "enum": [
+            "work_kind",
+            "writes_code",
+            "needs_code_understanding",
+            "verifier",
+            "spec_precision",
+            "novelty",
+            "risk_domains",
+            "independent_seams",
+            "est_context_tokens",
+            "depth",
+            "attempt",
+            "prior_failure",
+            "local_only"
+          ]
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "eq",
+            "in",
+            "not_in",
+            "gte",
+            "gt",
+            "intersects",
+            "verifier_lt",
+            "verifier_gte",
+            "nonempty",
+            "empty"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/Value"
+        },
+        "value_ref": {
+          "type": "string",
+          "enum": [
+            "critical_domains"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "Pricing": {
+      "properties": {
+        "rates": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Rate"
+          },
+          "type": "object"
+        },
+        "models": {
+          "items": {
+            "$ref": "#/$defs/ModelPrice"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "rates",
+        "models"
+      ]
+    },
+    "Rate": {
+      "properties": {
+        "input": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cached_input": {
+          "type": "number",
+          "minimum": 0
+        },
+        "output": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cache_write_5m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cache_write_1h": {
+          "type": "number",
+          "minimum": 0
+        },
+        "long_prompt": {
+          "$ref": "#/$defs/RateTier"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "input",
+        "cached_input",
+        "output"
+      ]
+    },
+    "RateTier": {
+      "properties": {
+        "above_input_tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "input": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cached_input": {
+          "type": "number",
+          "minimum": 0
+        },
+        "output": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cache_write_5m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cache_write_1h": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "above_input_tokens",
+        "input",
+        "cached_input",
+        "output"
+      ]
+    },
+    "ReviewPolicyTemplate": {
+      "properties": {
+        "reviewer_profile": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        "fix_profile": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        "max_fix_rounds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "on_unresolved": {
+          "type": "string",
+          "enum": [
+            "single",
+            "decompose",
+            "review_loop",
+            "refine_spec",
+            "human"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "reviewer_profile",
+        "fix_profile",
+        "max_fix_rounds",
+        "on_unresolved"
+      ]
+    },
+    "ReviewStep": {
+      "properties": {
+        "profile": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        "agent": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "child_session",
+            "task_agent"
+          ]
+        },
+        "fresh_context": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "profile",
+        "agent",
+        "unit",
+        "fresh_context"
+      ]
+    },
+    "Rule": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "when": {
+          "$ref": "#/$defs/Predicate"
+        },
+        "then": {
+          "$ref": "#/$defs/Action"
+        },
+        "why": {
+          "type": "string"
+        },
+        "flag_context_over": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "echo_inputs": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "when",
+        "then",
+        "why"
+      ]
+    },
+    "Rung": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "model_family": {
+          "type": "string",
+          "enum": [
+            "haiku",
+            "mai",
+            "sonnet",
+            "opus"
+          ]
+        },
+        "effort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "escalates_to": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4",
+            "review_loop",
+            "human"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name",
+        "model_family",
+        "effort",
+        "escalates_to"
+      ]
+    },
+    "UnitRules": {
+      "properties": {
+        "child_session_work_kinds": {
+          "items": {
+            "type": "string",
+            "enum": [
+              "coordinate",
+              "plan",
+              "review",
+              "security_review",
+              "explore",
+              "mechanical_edit",
+              "docs",
+              "implement",
+              "test",
+              "debug"
+            ]
+          },
+          "type": "array"
+        },
+        "child_session_patterns": {
+          "items": {
+            "type": "string",
+            "enum": [
+              "single",
+              "decompose",
+              "review_loop",
+              "refine_spec",
+              "human"
+            ]
+          },
+          "type": "array"
+        },
+        "pr_target_placeholder": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "child_session_work_kinds",
+        "child_session_patterns",
+        "pr_target_placeholder"
+      ]
+    },
+    "UserOverride": {
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "enum": [
+            "single",
+            "decompose"
+          ]
+        },
+        "profile": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        "effort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "Value": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    }
+  },
+  "properties": {
+    "version": {
+      "type": "string"
+    },
+    "loop_cap": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "effort_order": {
+      "items": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "type": "array"
+    },
+    "verifier_order": {
+      "items": {
+        "type": "string",
+        "enum": [
+          "none",
+          "human_read",
+          "lint_build",
+          "unit_tests",
+          "failing_test_repro",
+          "integration_tests"
+        ]
+      },
+      "type": "array"
+    },
+    "defaults": {
+      "$ref": "#/$defs/Defaults"
+    },
+    "families": {
+      "additionalProperties": {
+        "$ref": "#/$defs/FamilyLimits"
+      },
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "haiku",
+          "mai",
+          "sonnet",
+          "opus"
+        ]
+      },
+      "type": "object"
+    },
+    "ladder_order": {
+      "items": {
+        "type": "string",
+        "enum": [
+          "P0",
+          "P1",
+          "P2L",
+          "P2",
+          "P3",
+          "P3b",
+          "P4M",
+          "P4"
+        ]
+      },
+      "type": "array"
+    },
+    "ladder": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Rung"
+      },
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "P0",
+          "P1",
+          "P2L",
+          "P2",
+          "P3",
+          "P3b",
+          "P4M",
+          "P4"
+        ]
+      },
+      "type": "object"
+    },
+    "review_when_code_profiles": {
+      "items": {
+        "type": "string",
+        "enum": [
+          "P0",
+          "P1",
+          "P2L",
+          "P2",
+          "P3",
+          "P3b",
+          "P4M",
+          "P4"
+        ]
+      },
+      "type": "array"
+    },
+    "critical_domains": {
+      "items": {
+        "type": "string",
+        "enum": [
+          "security",
+          "auth",
+          "crypto",
+          "secrets",
+          "data_migration",
+          "public_api",
+          "concurrency",
+          "infra_deploy",
+          "billing"
+        ]
+      },
+      "type": "array"
+    },
+    "unit_rules": {
+      "$ref": "#/$defs/UnitRules"
+    },
+    "execution": {
+      "$ref": "#/$defs/Execution"
+    },
+    "patterns": {
+      "$ref": "#/$defs/Patterns"
+    },
+    "escalation": {
+      "$ref": "#/$defs/Escalation"
+    },
+    "override": {
+      "$ref": "#/$defs/Override"
+    },
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/Rule"
+      },
+      "type": "array"
+    },
+    "pricing": {
+      "$ref": "#/$defs/Pricing"
+    }
+  },
+  "additionalProperties": false,
+  "type": "object",
+  "title": "rung config"
+}

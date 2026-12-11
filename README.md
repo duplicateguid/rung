@@ -21,6 +21,9 @@ task test    # gofmt, go vet, race tests and an 85% coverage gate
 task build   # static binary at artifacts/rung
 ```
 
+The files in `schemas/` are generated from the Go types and a test fails when they are stale. Regenerate them with
+`go test ./internal/schemagen -update` in `projects/rung`.
+
 ## Layout
 
 | Path | Contents |
@@ -30,7 +33,8 @@ task build   # static binary at artifacts/rung
 | `projects/rung/internal/rules/` | The rules config types (ladder, typed rule predicates, templates, price table), their validation, loading and the embedded defaults (`default.yaml`) |
 | `projects/rung/internal/engine/` | The selection engine: the first matching rule, then the user override (U0), then escalation on a retry (R0), producing a response byte-identical to the Python selector's |
 | `projects/rung/internal/audit/` | The spawn audit: the spawn and usage records shared by the Claude Code and GitHub Copilot readers, and the adherence report (matching, verdicts, cost, PR-comment rounds; see [docs/audit-report.md](docs/audit-report.md)) |
-| `schemas/` | Generated JSON schemas |
+| `projects/rung/internal/schemagen/` | Schema generation |
+| `schemas/` | Generated JSON schemas of the request, response and config file |
 | `projects/rung/testdata/` | Test fixtures |
 | `docs/` | Documentation |
 
