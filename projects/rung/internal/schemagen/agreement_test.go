@@ -231,3 +231,51 @@ func TestConfigSchemaAgreesOnPriceTiers(t *testing.T) {
 		})
 	}
 }
+
+// TestConfigSchemaAgreesOnPriceModifiers checks fast-mode rates and the speed and geo modifiers in the schema and
+// the loader.
+func TestConfigSchemaAgreesOnPriceModifiers(t *testing.T) {
+	fast := []string{"pricing", "rates", "opus-5.5", "fast"}
+	row := fast[:3]
+	modifiers := []string{"pricing", "modifiers"}
+	geo := func(key string, value any) mutation {
+		return func(doc map[string]any) {
+			object(object(doc, modifiers...)["geos"].([]any)[0])[key] = value
+		}
+	}
+	tests := []struct {
+		name   string
+		mutate mutation
+		valid  bool
+	}{
+		{"default modifiers", func(map[string]any) {}, true},
+		{"fast rate omitted", drop("fast", row...), true},
+		{"fast rate null", set(nil, "fast", row...), false},
+		{"fast rate unknown key", set(1, keyBogus, fast...), false},
+		{"fast rate without output", drop("output", fast...), false},
+		{"negative fast rate", set(-1, "cached_input", fast...), false},
+		{"modifiers omitted", drop("modifiers", "pricing"), false},
+		{"modifiers unknown key", set(1, keyBogus, modifiers...), false},
+		{"geos omitted", drop("geos", modifiers...), false},
+		{"speed list null", set(nil, "fast_speeds", modifiers...), false},
+		{"geo multiplier zero", geo("multiplier", 0), false},
+		{"geo multiplier negative", geo("multiplier", -1.1), false},
+		{"geo without rates", func(doc map[string]any) {
+			delete(object(object(doc, modifiers...)["geos"].([]any)[0]), "rates")
+		}, false},
+		{"geo unknown key", geo(keyBogus, 1), false},
+	}
+	s := compile(t, Config)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := defaultDocument(t)
+			tt.mutate(doc)
+			if err := validate(t, s, doc); (err == nil) != tt.valid {
+				t.Errorf("schema: valid = %v, want %v: %v", err == nil, tt.valid, err)
+			}
+			if err := loadRules(t, doc); (err == nil) != tt.valid {
+				t.Errorf("loader: valid = %v, want %v: %v", err == nil, tt.valid, err)
+			}
+		})
+	}
+}

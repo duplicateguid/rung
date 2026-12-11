@@ -289,6 +289,37 @@
         "max_effort"
       ]
     },
+    "FastRate": {
+      "properties": {
+        "input": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cached_input": {
+          "type": "number",
+          "minimum": 0
+        },
+        "output": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cache_write_5m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cache_write_1h": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "input",
+        "cached_input",
+        "output"
+      ]
+    },
     "FixStep": {
       "properties": {
         "profile": {
@@ -317,6 +348,30 @@
       "required": [
         "profile",
         "unit"
+      ]
+    },
+    "GeoPrice": {
+      "properties": {
+        "geo": {
+          "type": "string"
+        },
+        "multiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rates": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "geo",
+        "multiplier",
+        "rates"
       ]
     },
     "ImplementStep": {
@@ -638,6 +693,42 @@
       "additionalProperties": false,
       "type": "object"
     },
+    "PriceModifiers": {
+      "properties": {
+        "standard_speeds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "fast_speeds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "standard_geos": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "geos": {
+          "items": {
+            "$ref": "#/$defs/GeoPrice"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "standard_speeds",
+        "fast_speeds",
+        "standard_geos",
+        "geos"
+      ]
+    },
     "Pricing": {
       "properties": {
         "rates": {
@@ -651,13 +742,17 @@
             "$ref": "#/$defs/ModelPrice"
           },
           "type": "array"
+        },
+        "modifiers": {
+          "$ref": "#/$defs/PriceModifiers"
         }
       },
       "additionalProperties": false,
       "type": "object",
       "required": [
         "rates",
-        "models"
+        "models",
+        "modifiers"
       ]
     },
     "Rate": {
@@ -684,6 +779,9 @@
         },
         "long_prompt": {
           "$ref": "#/$defs/RateTier"
+        },
+        "fast": {
+          "$ref": "#/$defs/FastRate"
         }
       },
       "additionalProperties": false,
