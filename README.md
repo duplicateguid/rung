@@ -49,6 +49,7 @@ The files in `schemas/` are generated from the Go types and a test fails when th
 | `projects/rung/internal/source/claude/` | Reads Claude Code transcripts into the audit records; desktop child sessions are linked through the app's session metadata |
 | `projects/rung/internal/render/` | The markdown table and the hierarchical plan (markdown and JSON) |
 | `projects/rung/internal/source/copilot/` | Reads GitHub Copilot sessions for the audit |
+| `projects/rung/internal/github/` | The pull request gate, pull request scope and audit comment, using your `gh` login |
 | `schemas/` | Generated JSON schemas of the request, response and config file |
 | `projects/rung/testdata/` | Test fixtures |
 | `docs/` | Documentation |
