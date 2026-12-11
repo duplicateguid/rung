@@ -6,10 +6,13 @@ import (
 	"io"
 
 	"github.com/duplicateguid/base-cli/projects/base-cli/output"
+	"github.com/duplicateguid/base-cli/projects/base-cli/ui"
 	"github.com/spf13/cobra"
 )
 
 const (
+	// formatAuto is a styled table on a terminal and markdown elsewhere.
+	formatAuto     = "auto"
 	formatMarkdown = "markdown"
 	formatJSON     = "json"
 )
@@ -57,14 +60,29 @@ type rowOutput struct {
 	columns  []output.Column
 	markdown string
 	asJSON   func() ([]byte, error)
+	// styled prints the rows as the terminal table instead of markdown.
+	styled bool
 }
 
-// emit prints the rows as JSON, as the plain table of the --fields asked for, or as markdown.
+// wantsStyledTable reports whether a command whose --format is format prints the terminal table: the format is
+// auto, and the command's output is a terminal.
+func (a *app) wantsStyledTable(cmd *cobra.Command, format *choice) bool {
+	if format.value != formatAuto {
+		return false
+	}
+	isTerminal := a.isTerminal
+	if isTerminal == nil {
+		isTerminal = func(w io.Writer) bool { return ui.IsTerminal(w) }
+	}
+	return isTerminal(cmd.OutOrStdout())
+}
+
+// emit prints the rows as JSON, as the table of the --fields asked for or of a terminal, or as markdown.
 func (o rowOutput) emit(cmd *cobra.Command, jsonAsked bool) error {
 	renderer := output.NewRenderer(cmd)
 	renderer.JSON = jsonAsked
 	switch {
-	case len(renderer.Fields) > 0:
+	case len(renderer.Fields) > 0 || (o.styled && !jsonAsked):
 		return renderer.Render(o.rows, o.columns)
 	case jsonAsked:
 		data, err := o.asJSON()

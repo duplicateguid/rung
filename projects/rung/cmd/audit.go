@@ -60,13 +60,13 @@ func (a *app) newAuditCmd() *cobra.Command {
 		string(audit.SourceCopilot))
 	f.StringVar(&flags.opts.Session, "session", "",
 		"coordinator session id (default: $"+audit.EnvCopilotSession+" for Copilot)")
-	f.StringVar(&flags.opts.Blocks, "blocks", "", "blocks.json of the plan (default: the Copilot session's)")
+	f.StringVar(&flags.opts.Blocks, "blocks", "", "path of the plan's blocks.json (default: the Copilot session's)")
 	f.StringVar(&flags.opts.PR, "pr", "", "pull request owner/repo#number (default: the one the session created)")
 	f.BoolVar(&flags.opts.Force, flagForce, false, "skip the readiness gate and label the comment provisional")
 	f.BoolVar(&flags.opts.DryRun, "dry-run", false, "print the comment instead of posting it")
 	f.StringVar(&flags.rules, flagRules, "", rulesUsage)
-	f.StringVar(&flags.overrides, "overrides", "", "JSON array of recorded user overrides (U0)")
-	f.StringVar(&flags.integrationBranch, "integration-branch", "", "integration branch of blocks that name none")
+	f.StringVar(&flags.overrides, "overrides", "", "recorded user overrides as a JSON array (U0)")
+	f.StringVar(&flags.integrationBranch, "integration-branch", "", "integration branch for blocks that name none")
 	return cmd
 }
 

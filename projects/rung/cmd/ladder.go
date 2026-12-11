@@ -22,7 +22,9 @@ func (a *app) newLadderCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "ladder",
 		Short: "Print the ladder: each profile's model, effort and escalation",
-		Args:  cobra.NoArgs,
+		Long: "Print the ladder: each profile's model, effort and escalation. The output is a styled table on a " +
+			"terminal and markdown when piped; --format markdown forces markdown.",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			asJSON, err := wantsJSON(cmd, format)
 			if err != nil {
@@ -38,10 +40,11 @@ func (a *app) newLadderCmd() *cobra.Command {
 				columns:  ladderColumns,
 				markdown: render.Ladder(rows),
 				asJSON:   func() ([]byte, error) { return model.MarshalJSONUnicode(rows) },
+				styled:   a.wantsStyledTable(cmd, format),
 			}.emit(cmd, asJSON)
 		},
 	}
 	cmd.Flags().StringVar(&rulesPath, flagRules, "", rulesUsage)
-	format = addChoice(cmd, flagFormat, "output format", formatMarkdown, formatJSON)
+	format = addChoice(cmd, flagFormat, "output format", formatAuto, formatMarkdown, formatJSON)
 	return cmd
 }

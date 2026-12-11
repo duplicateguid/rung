@@ -3,9 +3,9 @@
 | Command | Does |
 |---|---|
 | `rung select [--file blocks.json] [--rules path]` | Selects for one descriptor or an array. JSON in, JSON out. |
-| `rung table --file blocks.json [--rules path]` | Markdown table of the selections. |
+| `rung table --file blocks.json [--format auto\|markdown\|json] [--rules path]` | Table of the selections: styled on a terminal, markdown when piped. |
 | `rung plan --file blocks.json [--format markdown\|json] [--rules path]` | Work blocks, with a section for each block a sub-coordinator runs. |
-| `rung ladder [--format markdown\|json] [--rules path]` | Each profile's name, model family, effort and escalation. |
+| `rung ladder [--format auto\|markdown\|json] [--rules path]` | Each profile's name, model family, effort and escalation: a styled table on a terminal, markdown when piped. |
 | `rung schema request\|response\|config` | The JSON schema of the request, response or config file. |
 | `rung config init [--force]` | Writes the built-in rules to the user config file. |
 | `rung config path` | Prints where the user config file is read from. |
@@ -23,6 +23,9 @@ names the JSON path of the problem, such as `$[3].user_override`.
 
 - `--json` prints JSON instead of markdown, text or YAML. `select` and `schema` print JSON anyway.
 - `--wide` shows full ids and timestamps instead of abbreviating them.
+- `--format` picks the form of `table` and `ladder`: `auto` (the default) is a styled table when standard output is a
+  terminal and markdown otherwise, `markdown` is markdown even on a terminal, and `json` is the same as `--json`.
+  `NO_COLOR` turns the colour of the styled table off. `plan` has `--format markdown|json` only.
 - `--fields a,b` keeps only those fields. For `table` and `ladder` it prints a plain table of them, or JSON with
   `--json`. For the other commands it prints JSON. `plan` has the fields `blocks` and `sections`.
 

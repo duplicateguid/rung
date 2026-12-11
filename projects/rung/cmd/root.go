@@ -8,6 +8,7 @@ import (
 	basecli "github.com/duplicateguid/base-cli/projects/base-cli"
 	"github.com/duplicateguid/base-cli/projects/base-cli/output"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	"github.com/duplicateguid/rung/projects/rung/internal/audit"
 )
@@ -24,7 +25,8 @@ const (
 	flagFormat  = "format"
 	flagForce   = "force"
 	rulesUsage  = "rules file (default: the user config, else the built-in rules)"
-	fileUsage   = "JSON array of descriptors"
+	fileUsage   = "descriptors as a JSON array"
+	fieldsUsage = "fields to show, comma-separated and in order; applies to both table and JSON output"
 	versionText = programName + " {{.Version}}\n"
 )
 
@@ -40,6 +42,8 @@ type app struct {
 	newGitHub func() (audit.GitHub, error)
 	// updater replaces the GitHub release updater when set.
 	updater basecli.Updater
+	// isTerminal reports whether a command's output stream is a terminal; nil means ui.IsTerminal.
+	isTerminal func(io.Writer) bool
 	// exit is the code of a command that ran to the end: 0, or an audit outcome's.
 	exit int
 }
@@ -66,7 +70,7 @@ func (a *app) newRoot(streams Streams) *cobra.Command {
 		Out:               streams.Out,
 		Err:               streams.Err,
 		EnableVersionFlag: true,
-		PersistentFlags:   output.RegisterFlags,
+		PersistentFlags:   registerOutputFlags,
 		Update: basecli.UpdateOptions{
 			Repo:    releaseRepo,
 			Updater: a.updater,
@@ -86,4 +90,13 @@ func (a *app) newRoot(streams Streams) *cobra.Command {
 			root.SetVersionTemplate(versionText)
 		},
 	})
+}
+
+// registerOutputFlags declares the standard output flags, rewording --fields so the help reads well once its first
+// word is capitalised.
+func registerOutputFlags(flags *pflag.FlagSet) {
+	output.RegisterFlags(flags)
+	if f := flags.Lookup(output.FlagFields); f != nil {
+		f.Usage = fieldsUsage
+	}
 }
