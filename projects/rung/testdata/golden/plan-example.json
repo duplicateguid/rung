@@ -1,0 +1,375 @@
+{
+  "blocks": [
+    {
+      "id": "L1",
+      "title": "Mapping how holds expire today",
+      "unit": "task_agent",
+      "location": "local",
+      "pattern": "single",
+      "runs_as": "haiku / low",
+      "rule": "R3.5",
+      "pr_target": "none",
+      "deps": [],
+      "section": null
+    },
+    {
+      "id": "L2",
+      "title": "Splitting the overdue notice flow",
+      "unit": "child_session",
+      "location": "local",
+      "pattern": "decompose",
+      "runs_as": "sub-coordinator sonnet / medium, see §L2",
+      "rule": "R2",
+      "pr_target": "feature/lending-example",
+      "deps": [
+        "L1"
+      ],
+      "section": "L2"
+    },
+    {
+      "id": "L3",
+      "title": "Renaming the shelf code fields",
+      "unit": "child_session",
+      "location": "cloud",
+      "pattern": "single",
+      "runs_as": "mai / low",
+      "rule": "R5",
+      "pr_target": "feature/lending-example",
+      "deps": [],
+      "section": null
+    },
+    {
+      "id": "L4",
+      "title": "Planning the catalogue import",
+      "unit": "child_session",
+      "location": "local",
+      "pattern": "single",
+      "runs_as": "opus / medium",
+      "rule": "R3.0b",
+      "pr_target": "none",
+      "deps": [],
+      "section": null
+    },
+    {
+      "id": "L5",
+      "title": "Migrating the loan history table",
+      "unit": "child_session",
+      "location": "local",
+      "pattern": "review_loop",
+      "runs_as": "sub-coordinator sonnet / medium, see §L5",
+      "rule": "R4a",
+      "pr_target": "feature/lending-example",
+      "deps": [
+        "L3",
+        "L4"
+      ],
+      "section": "L5"
+    },
+    {
+      "id": "L2a",
+      "title": "Queueing the overdue reminders",
+      "unit": "child_session",
+      "location": "cloud",
+      "pattern": "single",
+      "runs_as": "sonnet / medium",
+      "rule": "R8.2",
+      "pr_target": "feature/lending-example",
+      "deps": [],
+      "section": null
+    },
+    {
+      "id": "L6",
+      "title": "Publishing the branch | opening-hours endpoint",
+      "unit": "child_session",
+      "location": "local",
+      "pattern": "single",
+      "runs_as": "sonnet / high",
+      "rule": "R4b",
+      "pr_target": "feature/lending-example",
+      "deps": [
+        "L3"
+      ],
+      "section": null
+    },
+    {
+      "id": "L2b",
+      "title": "Charging late fees",
+      "unit": "child_session",
+      "location": "local",
+      "pattern": "single",
+      "runs_as": "sonnet / high",
+      "rule": "R4b",
+      "pr_target": "feature/lending-example",
+      "deps": [
+        "L2a"
+      ],
+      "section": null
+    },
+    {
+      "id": "L2c",
+      "title": "Covering the reminder schedule with tests",
+      "unit": "child_session",
+      "location": "local",
+      "pattern": "single",
+      "runs_as": "sonnet / medium",
+      "rule": "R8.2",
+      "pr_target": "feature/lending-example",
+      "deps": [
+        "L2a",
+        "L2b"
+      ],
+      "section": null
+    },
+    {
+      "id": "L7",
+      "title": "Locking down staff sign-in",
+      "unit": "task_agent",
+      "location": "local",
+      "pattern": "single",
+      "runs_as": "opus / high",
+      "rule": "R3.2",
+      "pr_target": "none",
+      "deps": [
+        "L5"
+      ],
+      "section": null
+    },
+    {
+      "id": "L8",
+      "title": "Rolling out the kiosk deployment",
+      "unit": "child_session",
+      "location": "local",
+      "pattern": "single",
+      "runs_as": "sonnet / high",
+      "rule": "R4b",
+      "pr_target": "feature/lending-example",
+      "deps": [
+        "L6",
+        "L7"
+      ],
+      "section": null
+    },
+    {
+      "id": "L10",
+      "title": "Encrypting patron contact records",
+      "unit": "child_session",
+      "location": "local",
+      "pattern": "review_loop",
+      "runs_as": "sub-coordinator sonnet / medium, see §L10",
+      "rule": "R4a",
+      "pr_target": "feature/lending-example",
+      "deps": [
+        "L5"
+      ],
+      "section": "L10"
+    },
+    {
+      "id": "L9",
+      "title": "Writing the volunteer guide",
+      "unit": "task_agent",
+      "location": "local",
+      "pattern": "single",
+      "runs_as": "sonnet / medium",
+      "rule": "R7.1",
+      "pr_target": "none",
+      "deps": [
+        "L2",
+        "L8"
+      ],
+      "section": null
+    }
+  ],
+  "sections": [
+    {
+      "id": "L2",
+      "kind": "decompose",
+      "title": "Splitting the overdue notice flow",
+      "spec": [
+        [
+          "Persona",
+          "`coordinator`"
+        ],
+        [
+          "Model / effort",
+          "sonnet / medium"
+        ],
+        [
+          "Branch",
+          "`l2`, from the integration branch"
+        ],
+        [
+          "PR target",
+          "`feature/lending-example`"
+        ],
+        [
+          "Pattern",
+          "decompose, one descriptor per child at depth 1"
+        ],
+        [
+          "Risk domains",
+          "-"
+        ]
+      ],
+      "children": [
+        {
+          "id": "L2a",
+          "title": "Queueing the overdue reminders",
+          "unit": "child_session",
+          "location": "cloud",
+          "pattern": "single",
+          "runs_as": "sonnet / medium",
+          "rule": "R8.2",
+          "pr_target": "feature/lending-example"
+        },
+        {
+          "id": "L2b",
+          "title": "Charging late fees",
+          "unit": "child_session",
+          "location": "local",
+          "pattern": "single",
+          "runs_as": "sonnet / high",
+          "rule": "R4b",
+          "pr_target": "feature/lending-example"
+        },
+        {
+          "id": "L2c",
+          "title": "Covering the reminder schedule with tests",
+          "unit": "child_session",
+          "location": "local",
+          "pattern": "single",
+          "runs_as": "sonnet / medium",
+          "rule": "R8.2",
+          "pr_target": "feature/lending-example"
+        }
+      ]
+    },
+    {
+      "id": "L5",
+      "kind": "review_loop",
+      "title": "Migrating the loan history table",
+      "spec": [
+        [
+          "Persona",
+          "`sub-coordinator`"
+        ],
+        [
+          "Model / effort",
+          "sonnet / medium"
+        ],
+        [
+          "Branch",
+          "`example/loan-history`, from the integration branch"
+        ],
+        [
+          "PR target",
+          "`feature/lending-example`"
+        ],
+        [
+          "Pattern",
+          "review_loop, max 2 fix cycles plus closing review"
+        ],
+        [
+          "Exit",
+          "accepted by Opus (high) → open PR. Exhausted → report open findings to parent → human."
+        ],
+        [
+          "Risk domains",
+          "data_migration"
+        ]
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "step": "Implement",
+          "unit": "task_agent",
+          "model_effort": "opus / medium (novel block)",
+          "input": "brief",
+          "output": "commits",
+          "repeats": "once"
+        },
+        {
+          "n": 2,
+          "step": "Review",
+          "unit": "task_agent (`reviewer`)",
+          "model_effort": "opus / high",
+          "input": "diff + brief",
+          "output": "findings",
+          "repeats": "≤ 3"
+        },
+        {
+          "n": 3,
+          "step": "Fix",
+          "unit": "task_agent",
+          "model_effort": "sonnet / medium",
+          "input": "findings",
+          "output": "fixups",
+          "repeats": "≤ 2"
+        }
+      ]
+    },
+    {
+      "id": "L10",
+      "kind": "review_loop",
+      "title": "Encrypting patron contact records",
+      "spec": [
+        [
+          "Persona",
+          "`sub-coordinator`"
+        ],
+        [
+          "Model / effort",
+          "sonnet / medium"
+        ],
+        [
+          "Branch",
+          "`l10`, from the integration branch"
+        ],
+        [
+          "PR target",
+          "`feature/lending-example`"
+        ],
+        [
+          "Pattern",
+          "review_loop, max 2 fix cycles plus closing review"
+        ],
+        [
+          "Exit",
+          "accepted by Opus (high) → open PR. Exhausted → report open findings to parent → human."
+        ],
+        [
+          "Risk domains",
+          "crypto"
+        ]
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "step": "Implement",
+          "unit": "task_agent",
+          "model_effort": "opus / low",
+          "input": "brief",
+          "output": "commits",
+          "repeats": "once"
+        },
+        {
+          "n": 2,
+          "step": "Review",
+          "unit": "task_agent (`reviewer`)",
+          "model_effort": "opus / high",
+          "input": "diff + brief",
+          "output": "findings",
+          "repeats": "≤ 3"
+        },
+        {
+          "n": 3,
+          "step": "Fix",
+          "unit": "task_agent",
+          "model_effort": "sonnet / medium",
+          "input": "findings",
+          "output": "fixups",
+          "repeats": "≤ 2"
+        }
+      ]
+    }
+  ]
+}

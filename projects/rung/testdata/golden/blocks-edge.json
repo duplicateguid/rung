@@ -1,0 +1,96 @@
+[
+ {
+  "work_kind": "implement",
+  "writes_code": true,
+  "verifier": "unit_tests",
+  "spec_precision": "clear",
+  "novelty": "adapt_pattern",
+  "risk_domains": [],
+  "independent_seams": 1,
+  "est_context_tokens": 30000,
+  "depth": 0,
+  "attempt": 0,
+  "id": "E1"
+ },
+ {
+  "work_kind": "implement",
+  "writes_code": true,
+  "verifier": "unit_tests",
+  "spec_precision": "clear",
+  "novelty": "adapt_pattern",
+  "risk_domains": [],
+  "independent_seams": 1,
+  "est_context_tokens": 30000,
+  "depth": 0,
+  "attempt": 0,
+  "id": "E|2",
+  "title": "Caf\u00e9 \u2192 na\u00efve \ud83d\ude00 <a&b> \"q\" \\ back\r\nnew\rcr\nlf\ttab \u2028 \u2029 \\u2028 \u0001 \u007f \b \f",
+  "depends_on": [
+   "E|1",
+   "x\ny"
+  ]
+ },
+ {
+  "work_kind": "implement",
+  "writes_code": true,
+  "verifier": "unit_tests",
+  "spec_precision": "clear",
+  "novelty": "adapt_pattern",
+  "risk_domains": [
+   "secrets"
+  ],
+  "independent_seams": 3,
+  "est_context_tokens": 120000,
+  "depth": 0,
+  "attempt": 0,
+  "id": "E3",
+  "title": "Splitting with no children",
+  "branch": "x|y",
+  "integration_branch": "f|b"
+ },
+ {
+  "work_kind": "implement",
+  "writes_code": true,
+  "verifier": "unit_tests",
+  "spec_precision": "clear",
+  "novelty": "adapt_pattern",
+  "risk_domains": [],
+  "independent_seams": 1,
+  "est_context_tokens": 30000,
+  "depth": 0,
+  "attempt": 5,
+  "id": "E4",
+  "title": "Out of attempts",
+  "prior_failure": "validation_failed",
+  "depends_on": []
+ },
+ {
+  "work_kind": "plan",
+  "writes_code": false,
+  "verifier": "human_read",
+  "spec_precision": "clear",
+  "novelty": "adapt_pattern",
+  "risk_domains": [],
+  "independent_seams": 1,
+  "est_context_tokens": 30000,
+  "depth": 0,
+  "attempt": 0,
+  "id": "E5"
+ },
+ {
+  "work_kind": "implement",
+  "writes_code": true,
+  "verifier": "unit_tests",
+  "spec_precision": "clear",
+  "novelty": "novel",
+  "risk_domains": [
+   "auth"
+  ],
+  "independent_seams": 1,
+  "est_context_tokens": 30000,
+  "depth": 0,
+  "attempt": 0,
+  "id": "E6",
+  "branch": "feature/x"
+ }
+]

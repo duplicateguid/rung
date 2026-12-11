@@ -1,0 +1,244 @@
+[
+ {
+  "id": "L1",
+  "title": "Mapping how holds expire today",
+  "work_kind": "explore",
+  "writes_code": false,
+  "verifier": "human_read",
+  "spec_precision": "clear",
+  "novelty": "adapt_pattern",
+  "risk_domains": [],
+  "independent_seams": 1,
+  "est_context_tokens": 15000,
+  "depth": 0,
+  "attempt": 0
+ },
+ {
+  "id": "L2",
+  "title": "Splitting the overdue notice flow",
+  "work_kind": "implement",
+  "writes_code": true,
+  "verifier": "unit_tests",
+  "spec_precision": "clear",
+  "novelty": "adapt_pattern",
+  "risk_domains": [],
+  "independent_seams": 4,
+  "est_context_tokens": 160000,
+  "depth": 0,
+  "attempt": 0,
+  "depends_on": [
+   "L1"
+  ],
+  "integration_branch": "feature/lending-example"
+ },
+ {
+  "id": "L3",
+  "title": "Renaming the shelf code fields",
+  "work_kind": "mechanical_edit",
+  "writes_code": true,
+  "verifier": "lint_build",
+  "spec_precision": "exact",
+  "novelty": "pattern_exists",
+  "risk_domains": [],
+  "independent_seams": 1,
+  "est_context_tokens": 12000,
+  "depth": 0,
+  "attempt": 0,
+  "needs_code_understanding": false,
+  "local_only": false,
+  "integration_branch": "feature/lending-example"
+ },
+ {
+  "id": "L4",
+  "title": "Planning the catalogue import",
+  "work_kind": "plan",
+  "writes_code": false,
+  "verifier": "human_read",
+  "spec_precision": "clear",
+  "novelty": "adapt_pattern",
+  "risk_domains": [],
+  "independent_seams": 1,
+  "est_context_tokens": 70000,
+  "depth": 0,
+  "attempt": 0
+ },
+ {
+  "id": "L5",
+  "title": "Migrating the loan history table",
+  "work_kind": "implement",
+  "writes_code": true,
+  "verifier": "unit_tests",
+  "spec_precision": "clear",
+  "novelty": "novel",
+  "risk_domains": [
+   "data_migration"
+  ],
+  "independent_seams": 1,
+  "est_context_tokens": 90000,
+  "depth": 0,
+  "attempt": 0,
+  "branch": "example/loan-history",
+  "depends_on": [
+   "L3",
+   "L4"
+  ],
+  "integration_branch": "feature/lending-example"
+ },
+ {
+  "id": "L2a",
+  "title": "Queueing the overdue reminders",
+  "work_kind": "implement",
+  "writes_code": true,
+  "verifier": "unit_tests",
+  "spec_precision": "clear",
+  "novelty": "adapt_pattern",
+  "risk_domains": [],
+  "independent_seams": 1,
+  "est_context_tokens": 25000,
+  "depth": 1,
+  "attempt": 0,
+  "parent": "L2",
+  "local_only": false,
+  "integration_branch": "feature/lending-example"
+ },
+ {
+  "id": "L6",
+  "title": "Publishing the branch | opening-hours endpoint",
+  "work_kind": "implement",
+  "writes_code": true,
+  "verifier": "integration_tests",
+  "spec_precision": "exact",
+  "novelty": "pattern_exists",
+  "risk_domains": [
+   "public_api"
+  ],
+  "independent_seams": 1,
+  "est_context_tokens": 55000,
+  "depth": 0,
+  "attempt": 0,
+  "depends_on": [
+   "L3"
+  ],
+  "integration_branch": "feature/lending-example"
+ },
+ {
+  "id": "L2b",
+  "title": "Charging late fees",
+  "work_kind": "implement",
+  "writes_code": true,
+  "verifier": "unit_tests",
+  "spec_precision": "clear",
+  "novelty": "adapt_pattern",
+  "risk_domains": [
+   "billing"
+  ],
+  "independent_seams": 1,
+  "est_context_tokens": 40000,
+  "depth": 1,
+  "attempt": 0,
+  "parent": "L2",
+  "depends_on": [
+   "L2a"
+  ],
+  "integration_branch": "feature/lending-example"
+ },
+ {
+  "id": "L2c",
+  "title": "Covering the reminder schedule with tests",
+  "work_kind": "test",
+  "writes_code": true,
+  "verifier": "unit_tests",
+  "spec_precision": "clear",
+  "novelty": "pattern_exists",
+  "risk_domains": [],
+  "independent_seams": 1,
+  "est_context_tokens": 20000,
+  "depth": 1,
+  "attempt": 0,
+  "parent": "L2",
+  "depends_on": [
+   "L2a",
+   "L2b"
+  ],
+  "integration_branch": "feature/lending-example"
+ },
+ {
+  "id": "L7",
+  "title": "Locking down staff sign-in",
+  "work_kind": "security_review",
+  "writes_code": false,
+  "verifier": "human_read",
+  "spec_precision": "clear",
+  "novelty": "adapt_pattern",
+  "risk_domains": [
+   "auth",
+   "security"
+  ],
+  "independent_seams": 1,
+  "est_context_tokens": 45000,
+  "depth": 0,
+  "attempt": 0,
+  "depends_on": [
+   "L5"
+  ]
+ },
+ {
+  "id": "L8",
+  "title": "Rolling out the kiosk deployment",
+  "work_kind": "implement",
+  "writes_code": true,
+  "verifier": "unit_tests",
+  "spec_precision": "clear",
+  "novelty": "adapt_pattern",
+  "risk_domains": [
+   "infra_deploy"
+  ],
+  "independent_seams": 1,
+  "est_context_tokens": 65000,
+  "depth": 0,
+  "attempt": 0,
+  "depends_on": [
+   "L6",
+   "L7"
+  ],
+  "integration_branch": "feature/lending-example"
+ },
+ {
+  "id": "L10",
+  "title": "Encrypting patron contact records",
+  "work_kind": "implement",
+  "writes_code": true,
+  "verifier": "unit_tests",
+  "spec_precision": "clear",
+  "novelty": "adapt_pattern",
+  "risk_domains": [
+   "crypto"
+  ],
+  "independent_seams": 1,
+  "est_context_tokens": 35000,
+  "depth": 0,
+  "attempt": 0,
+  "depends_on": [
+   "L5"
+  ],
+  "integration_branch": "feature/lending-example"
+ },
+ {
+  "id": "L9",
+  "title": "Writing the volunteer guide",
+  "work_kind": "docs",
+  "writes_code": false,
+  "verifier": "human_read",
+  "spec_precision": "clear",
+  "novelty": "pattern_exists",
+  "risk_domains": [],
+  "independent_seams": 1,
+  "est_context_tokens": 18000,
+  "depth": 0,
+  "attempt": 0,
+  "depends_on": [
+   "L2",
+   "L8"
+  ]
+ }
+]

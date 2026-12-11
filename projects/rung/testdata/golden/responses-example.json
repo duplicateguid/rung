@@ -1,0 +1,323 @@
+[
+  {
+    "id": "L1",
+    "pattern": "single",
+    "profile": "P0",
+    "model_family": "haiku",
+    "model_id": null,
+    "effort": "low",
+    "loop_cap": 2,
+    "requires_independent_review": false,
+    "next_on_failure": "P2L",
+    "unit": "task_agent",
+    "pr_target": null,
+    "execution_location": "local",
+    "rule": "R3.5",
+    "rationale": "haiku-low (P0) via R3.5: read-only exploration."
+  },
+  {
+    "id": "L2",
+    "pattern": "decompose",
+    "profile": "P2",
+    "model_family": "sonnet",
+    "model_id": null,
+    "effort": "medium",
+    "loop_cap": 2,
+    "requires_independent_review": false,
+    "next_on_failure": "P3",
+    "unit": "child_session",
+    "pr_target": "feature/lending-example",
+    "execution_location": "local",
+    "rule": "R2",
+    "rationale": "sonnet-medium (P2) via R2: block is large or has 3+ independent seams at depth 0, so a coordinator decomposes it."
+  },
+  {
+    "id": "L3",
+    "pattern": "single",
+    "profile": "P1",
+    "model_family": "mai",
+    "model_id": null,
+    "effort": "low",
+    "loop_cap": 2,
+    "requires_independent_review": false,
+    "next_on_failure": "P2L",
+    "unit": "child_session",
+    "pr_target": "feature/lending-example",
+    "execution_location": "cloud",
+    "rule": "R5",
+    "rationale": "mai-low (P1) via R5: mechanical edit that needs no code understanding and is machine-verified."
+  },
+  {
+    "id": "L4",
+    "pattern": "single",
+    "profile": "P4M",
+    "model_family": "opus",
+    "model_id": null,
+    "effort": "medium",
+    "loop_cap": 2,
+    "requires_independent_review": false,
+    "next_on_failure": "P4",
+    "unit": "child_session",
+    "pr_target": null,
+    "execution_location": "local",
+    "rule": "R3.0b",
+    "rationale": "opus-medium (P4M) via R3.0b: planning is the reasoning-heavy work the coordinator delegates; Opus/medium is the floor."
+  },
+  {
+    "id": "L5",
+    "pattern": "review_loop",
+    "profile": null,
+    "model_family": null,
+    "model_id": null,
+    "effort": null,
+    "loop_cap": 2,
+    "requires_independent_review": true,
+    "next_on_failure": "human",
+    "unit": "child_session",
+    "pr_target": "feature/lending-example",
+    "execution_location": "local",
+    "rule": "R4a",
+    "rationale": "review_loop (sub-coordinator sonnet-medium) via R4a: risky code that is in a critical domain, novel, partly specified or weakly verified (novelty=novel, spec_precision=clear, verifier=unit_tests); Opus implements and reviews in fresh contexts, Sonnet coordinates and applies fixes.",
+    "coordinator": {
+      "profile": "P2",
+      "model_family": "sonnet",
+      "effort": "medium",
+      "persona": "sub-coordinator"
+    },
+    "steps": [
+      {
+        "step": "implement",
+        "profile": "P4M",
+        "model_family": "opus",
+        "effort": "medium",
+        "unit": "task_agent"
+      },
+      {
+        "step": "review",
+        "profile": "P4",
+        "model_family": "opus",
+        "effort": "high",
+        "unit": "task_agent",
+        "agent": "reviewer",
+        "fresh_context": true
+      },
+      {
+        "step": "fix",
+        "profile": "P2",
+        "model_family": "sonnet",
+        "effort": "medium",
+        "unit": "task_agent"
+      }
+    ],
+    "max_cycles": 2,
+    "closing_review": true,
+    "on_exhausted": "human"
+  },
+  {
+    "id": "L2a",
+    "pattern": "single",
+    "profile": "P2",
+    "model_family": "sonnet",
+    "model_id": null,
+    "effort": "medium",
+    "loop_cap": 2,
+    "requires_independent_review": false,
+    "next_on_failure": "P3",
+    "unit": "child_session",
+    "pr_target": "feature/lending-example",
+    "execution_location": "cloud",
+    "rule": "R8.2",
+    "rationale": "sonnet-medium (P2) via R8.2: verifiable, default build."
+  },
+  {
+    "id": "L6",
+    "pattern": "single",
+    "profile": "P3",
+    "model_family": "sonnet",
+    "model_id": null,
+    "effort": "high",
+    "loop_cap": 2,
+    "requires_independent_review": true,
+    "next_on_failure": "review_loop",
+    "unit": "child_session",
+    "pr_target": "feature/lending-example",
+    "execution_location": "local",
+    "rule": "R4b",
+    "rationale": "sonnet-high (P3) via R4b: certain code in an ordinary risk domain: single implementer with an independent review (novelty=pattern_exists, spec_precision=exact, verifier=integration_tests).",
+    "review_policy": {
+      "reviewer": {
+        "profile": "P4",
+        "model_family": "opus",
+        "effort": "high",
+        "agent": "reviewer"
+      },
+      "fix": {
+        "profile": "P2",
+        "model_family": "sonnet",
+        "effort": "medium"
+      },
+      "max_fix_rounds": 2,
+      "on_unresolved": "review_loop"
+    }
+  },
+  {
+    "id": "L2b",
+    "pattern": "single",
+    "profile": "P3",
+    "model_family": "sonnet",
+    "model_id": null,
+    "effort": "high",
+    "loop_cap": 2,
+    "requires_independent_review": true,
+    "next_on_failure": "review_loop",
+    "unit": "child_session",
+    "pr_target": "feature/lending-example",
+    "execution_location": "local",
+    "rule": "R4b",
+    "rationale": "sonnet-high (P3) via R4b: certain code in an ordinary risk domain: single implementer with an independent review (novelty=adapt_pattern, spec_precision=clear, verifier=unit_tests).",
+    "review_policy": {
+      "reviewer": {
+        "profile": "P4",
+        "model_family": "opus",
+        "effort": "high",
+        "agent": "reviewer"
+      },
+      "fix": {
+        "profile": "P2",
+        "model_family": "sonnet",
+        "effort": "medium"
+      },
+      "max_fix_rounds": 2,
+      "on_unresolved": "review_loop"
+    }
+  },
+  {
+    "id": "L2c",
+    "pattern": "single",
+    "profile": "P2",
+    "model_family": "sonnet",
+    "model_id": null,
+    "effort": "medium",
+    "loop_cap": 2,
+    "requires_independent_review": false,
+    "next_on_failure": "P3",
+    "unit": "child_session",
+    "pr_target": "feature/lending-example",
+    "execution_location": "local",
+    "rule": "R8.2",
+    "rationale": "sonnet-medium (P2) via R8.2: verifiable, default build."
+  },
+  {
+    "id": "L7",
+    "pattern": "single",
+    "profile": "P4",
+    "model_family": "opus",
+    "model_id": null,
+    "effort": "high",
+    "loop_cap": 2,
+    "requires_independent_review": false,
+    "next_on_failure": "human",
+    "unit": "task_agent",
+    "pr_target": null,
+    "execution_location": "local",
+    "rule": "R3.2",
+    "rationale": "opus-high (P4) via R3.2: security review."
+  },
+  {
+    "id": "L8",
+    "pattern": "single",
+    "profile": "P3",
+    "model_family": "sonnet",
+    "model_id": null,
+    "effort": "high",
+    "loop_cap": 2,
+    "requires_independent_review": true,
+    "next_on_failure": "review_loop",
+    "unit": "child_session",
+    "pr_target": "feature/lending-example",
+    "execution_location": "local",
+    "rule": "R4b",
+    "rationale": "sonnet-high (P3) via R4b: certain code in an ordinary risk domain: single implementer with an independent review (novelty=adapt_pattern, spec_precision=clear, verifier=unit_tests).",
+    "review_policy": {
+      "reviewer": {
+        "profile": "P4",
+        "model_family": "opus",
+        "effort": "high",
+        "agent": "reviewer"
+      },
+      "fix": {
+        "profile": "P2",
+        "model_family": "sonnet",
+        "effort": "medium"
+      },
+      "max_fix_rounds": 2,
+      "on_unresolved": "review_loop"
+    }
+  },
+  {
+    "id": "L10",
+    "pattern": "review_loop",
+    "profile": null,
+    "model_family": null,
+    "model_id": null,
+    "effort": null,
+    "loop_cap": 2,
+    "requires_independent_review": true,
+    "next_on_failure": "human",
+    "unit": "child_session",
+    "pr_target": "feature/lending-example",
+    "execution_location": "local",
+    "rule": "R4a",
+    "rationale": "review_loop (sub-coordinator sonnet-medium) via R4a: risky code that is in a critical domain, novel, partly specified or weakly verified (novelty=adapt_pattern, spec_precision=clear, verifier=unit_tests); Opus implements and reviews in fresh contexts, Sonnet coordinates and applies fixes.",
+    "coordinator": {
+      "profile": "P2",
+      "model_family": "sonnet",
+      "effort": "medium",
+      "persona": "sub-coordinator"
+    },
+    "steps": [
+      {
+        "step": "implement",
+        "profile": "P3b",
+        "model_family": "opus",
+        "effort": "low",
+        "unit": "task_agent"
+      },
+      {
+        "step": "review",
+        "profile": "P4",
+        "model_family": "opus",
+        "effort": "high",
+        "unit": "task_agent",
+        "agent": "reviewer",
+        "fresh_context": true
+      },
+      {
+        "step": "fix",
+        "profile": "P2",
+        "model_family": "sonnet",
+        "effort": "medium",
+        "unit": "task_agent"
+      }
+    ],
+    "max_cycles": 2,
+    "closing_review": true,
+    "on_exhausted": "human"
+  },
+  {
+    "id": "L9",
+    "pattern": "single",
+    "profile": "P2",
+    "model_family": "sonnet",
+    "model_id": null,
+    "effort": "medium",
+    "loop_cap": 2,
+    "requires_independent_review": true,
+    "next_on_failure": "P3",
+    "unit": "task_agent",
+    "pr_target": null,
+    "execution_location": "local",
+    "rule": "R7.1",
+    "rationale": "sonnet-medium (P2) via R7.1: no automatic verifier, in-repo pattern exists."
+  }
+]
