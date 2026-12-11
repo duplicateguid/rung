@@ -1,8 +1,8 @@
 package claude
 
 import (
-	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -13,7 +13,7 @@ import (
 )
 
 // ErrSessionNotFound reports a session id with no transcript under the projects directory.
-var ErrSessionNotFound = errors.New("claude session not found")
+var ErrSessionNotFound = fmt.Errorf("claude session not found: %w", fs.ErrNotExist)
 
 // desktopIDPrefix starts the id the desktop app gives a session, as opposed to the id naming its transcript.
 const desktopIDPrefix = "local_"
