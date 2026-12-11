@@ -1,0 +1,39 @@
+name: version
+on:
+  workflow_call:
+
+jobs:
+  version:
+    name: Version bump
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - name: Require a newer project version
+        run: |
+          # Releases are held until version.yaml exists; removing it is not allowed.
+          if [[ ! -f version.yaml ]] && ! git cat-file -e origin/main:version.yaml 2>/dev/null; then
+            echo "No version.yaml: nothing to check."
+            exit 0
+          fi
+          current="$(awk '$1 == "version:" {print $2}' version.yaml)"
+          if ! [[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid semantic version: $current"
+            exit 1
+          fi
+          # The first pull request has no version.yaml on main to compare with.
+          if ! git cat-file -e origin/main:version.yaml 2>/dev/null; then
+            echo "Initial version: $current"
+            exit 0
+          fi
+          base="$(git show origin/main:version.yaml | awk '$1 == "version:" {print $2}')"
+          oldest="$(printf '%s\n%s\n' "$base" "$current" | sort -V | head -n 1)"
+          if [[ "$oldest" != "$base" || "$current" == "$base" ]]; then
+            echo "Version must be newer than main ($base); found $current"
+            exit 1
+          fi
+          echo "Version bump: $base -> $current"
