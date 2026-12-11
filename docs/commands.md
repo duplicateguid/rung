@@ -10,18 +10,19 @@
 | `rung config init [--force]` | Writes the built-in rules to the user config file. |
 | `rung config path` | Prints where the user config file is read from. |
 | `rung config show [--rules path]` | Prints the rules in effect, as YAML. |
-| `rung audit ...` | Audits a coordinator session's spawns. See [audit-run.md](audit-run.md). |
+| `rung audit ...` | Audits a coordinator session's spawns. See [audit.md](audit.md) and [audit-run.md](audit-run.md). |
 | `rung version`, `update`, `completion`, `man`, `commands` | Version, self-update, shell completion, man page, command list. |
 
 ## Input
 
-A descriptor is described by `rung schema request`. `select` reads one object or an array from standard input, or
+A descriptor is described by `rung schema request`, and field by field in [schema.md](schema.md). `select` reads one object or an array from standard input, or
 from `--file`, which must hold an array. `table` and `plan` need `--file`. Unknown fields are rejected, and an error
 names the JSON path of the problem, such as `$[3].user_override`.
 
 ## Output
 
 - `--json` prints JSON instead of markdown, text or YAML. `select` and `schema` print JSON anyway.
+- `--wide` shows full ids and timestamps instead of abbreviating them.
 - `--fields a,b` keeps only those fields. For `table` and `ladder` it prints a plain table of them, or JSON with
   `--json`. For the other commands it prints JSON. `plan` has the fields `blocks` and `sections`.
 

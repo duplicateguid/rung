@@ -1,0 +1,34 @@
+# rung documentation
+
+rung selects the model family and effort for a unit of delegated work, and audits what a coordinator actually spawned.
+You describe a block (what kind of work it is, how well it is specified, how it is verified, what could go wrong), and
+`rung select` answers with a profile, a pattern and the reason. The rules that decide are data, so you can read them,
+change them and check a change.
+
+## Start here
+
+| Page | Read it to |
+| --- | --- |
+| [README](../README.md) | install rung and run it |
+| [Commands](commands.md) | see every command, flag and exit code |
+| [Selection criteria](selection-criteria.md) | learn the ladder, the ordered rules, overrides, escalation and review |
+| [Rationale](rationale.md) | understand why the default rules look the way they do |
+| [Worked examples](worked-examples.md) | see descriptors go in and selections come out |
+| [Request and response reference](schema.md) | fill in a descriptor and read a response |
+| [Config reference](config.md) | read the sections of the rules file |
+| [Changing the rules](changing-the-rules.md) | write your own config and check it |
+| [Use cases](use-cases/README.md) | follow one scenario at a time: risky code, the review loop, debugging, reviews, added blocks |
+| [Audit](audit.md) | compare what was spawned with what was selected |
+
+The audit has two further pages: [the close-out audit run](audit-run.md) (detection, the readiness gate, the comment) and
+[the adherence report](audit-report.md) (matching, verdicts, cost, pull-request scope).
+
+## The idea in a minute
+
+Cost follows context times calls times retries far more than the price of a token. So the default rules start at the
+cheapest profile whose failure is cheap to detect, escalate one rung on evidence, and split large blocks rather than
+raise effort. Work with no automatic verifier, or in a domain where mistakes are silent, gets an independent review.
+
+Selection is one function of the descriptor: the first matching rule wins, then an optional user override, and on a retry
+the result steps up the ladder. The schemas in [`schemas/`](../schemas) describe the request, the response and the
+config file; `rung schema` prints them.

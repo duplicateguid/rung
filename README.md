@@ -27,13 +27,28 @@ echo '{"id":"B1","work_kind":"explore","writes_code":false,"verifier":"human_rea
   "novelty":"adapt_pattern","risk_domains":[],"independent_seams":1,"est_context_tokens":15000,"depth":0,
   "attempt":0}' | rung select
 
-rung table --file blocks.json   # markdown table of the selections
+rung table --file blocks.json   # markdown table of the selections (blocks.json is an array of descriptors)
 rung plan --file blocks.json    # hierarchical plan
 rung ladder                     # each profile's model, effort and escalation
 rung audit --dry-run            # compare what was spawned with what was selected
 ```
 
-See [docs/commands.md](docs/commands.md) for every command, flag and exit code.
+See [docs/commands.md](docs/commands.md) for every command, flag and exit code, and
+[docs/worked-examples.md](docs/worked-examples.md) for descriptors and the selections `rung` makes for them.
+
+## Documentation
+
+| Page | Contents |
+|---|---|
+| [docs/README.md](docs/README.md) | Index of the documentation |
+| [docs/selection-criteria.md](docs/selection-criteria.md) | The ladder, the ordered rules, the override, escalation and review |
+| [docs/rationale.md](docs/rationale.md) | Why the default rules look the way they do |
+| [docs/schema.md](docs/schema.md) | The request and the response, field by field |
+| [docs/config.md](docs/config.md) | The sections of the config file |
+| [docs/changing-the-rules.md](docs/changing-the-rules.md) | Writing your own config and checking it |
+| [docs/worked-examples.md](docs/worked-examples.md) | Descriptors in, selections out |
+| [docs/use-cases/README.md](docs/use-cases/README.md) | Risky code, the review loop, debugging, reviews, added blocks |
+| [docs/audit.md](docs/audit.md) | The adherence audit; see also [audit-run.md](docs/audit-run.md) and [audit-report.md](docs/audit-report.md) |
 
 ## Config
 
@@ -42,7 +57,8 @@ section and rule. Your own file is `$XDG_CONFIG_HOME/rung/config.yaml` (`~/.conf
 writes the defaults there, `rung config show` prints the rules in effect, and `--rules path` uses another file instead.
 A user rules file replaces whole top-level sections of the defaults (`rules`, `ladder`, `pricing`
 and so on). Nothing is deep-merged, so an overridden section must be complete. The merged result is decoded strictly
-and validated, so a missing, unknown or null key is an error.
+and validated, so a missing, unknown or null key is an error. See [docs/config.md](docs/config.md) for the sections and
+[docs/changing-the-rules.md](docs/changing-the-rules.md) for how to change them.
 
 ## Copilot session data
 
