@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - '.gitignore'
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - '.gitignore'
+
+permissions:
+  contents: read
+
+jobs:
+  commitlint:
+    name: Conventional commits
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/commitlint.yaml
+    permissions:
+      contents: read
+      pull-requests: read
+
+  version:
+    name: Version bump
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/version_check.yaml
+    permissions:
+      contents: read
+
+  test:
+    name: Test and build
+    uses: ./.github/workflows/test_build.yaml
+    permissions:
+      contents: read
+
+  publish_release:
+    name: Publish release
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/publish_release.yaml
+    permissions:
+      contents: write
