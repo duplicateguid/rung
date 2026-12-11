@@ -2,8 +2,9 @@
 version: '3'
 
 vars:
+  MODULE_DIR: '{{.ROOT_DIR}}/projects/rung'
   EXECUTABLE: '{{.ROOT_DIR}}/artifacts/rung'
-  PACKAGE: github.com/duplicateguid/rung
+  PACKAGE: github.com/duplicateguid/rung/projects/rung
   COVERAGE: '{{.ROOT_DIR}}/artifacts/coverage.out'
   VERSION:
     sh: awk '$1 == "version:" {print $2}' '{{.ROOT_DIR}}/version.yaml' 2>/dev/null || echo dev
@@ -22,6 +23,7 @@ tasks:
   build:
     desc: Build the standalone Go executable
     deps: [clean]
+    dir: '{{.MODULE_DIR}}'
     cmds:
       - mkdir -p '{{.ROOT_DIR}}/artifacts'
       - >-
@@ -35,6 +37,7 @@ tasks:
 
   test:
     desc: Check formatting, vet, race tests, and coverage
+    dir: '{{.MODULE_DIR}}'
     cmds:
       - mkdir -p '{{.ROOT_DIR}}/artifacts'
       - |
