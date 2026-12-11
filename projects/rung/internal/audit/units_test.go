@@ -166,6 +166,67 @@ func TestAggregatedUsageIsNoted(t *testing.T) {
 	}
 }
 
+func TestCallModifiers(t *testing.T) {
+	pricing := fxRules(t).Pricing
+	const tenth = fxMillion / 10
+	plain := UsageRecord{Model: fxOpus, InputTokens: tenth, OutputTokens: tenth}
+	cached := UsageRecord{Model: fxOpus, InputTokens: tenth, CacheReadTokens: tenth, CacheWrite5mTokens: tenth,
+		CacheWrite1hTokens: tenth}
+	long := UsageRecord{Model: fxHaiku, InputTokens: 2 * fxMillion / 10}
+	usd := 0.5
+	with := func(u UsageRecord, speed, geo string) UsageRecord {
+		u.Speed, u.InferenceGeo = speed, geo
+		return u
+	}
+	cases := []struct {
+		name     string
+		call     UsageRecord
+		cost     float64
+		unpriced string
+	}{
+		{"standard and global", with(plain, "standard", "global"), 0.1*4 + 0.1*20, ""},
+		{"fast", with(plain, "fast", ""), 0.1*8 + 0.1*40, ""},
+		{"us", with(plain, "", "us"), (0.1*4 + 0.1*20) * 1.1, ""},
+		{"fast in the us", with(plain, "fast", "us"), (0.1*8 + 0.1*40) * 1.1, ""},
+		{"caching multipliers on fast rates", with(cached, "fast", ""), 0.1*0.40 + 0.1*10 + 0.1*16, ""},
+		{"us on a long prompt", with(long, "", "us"), 0.2 * 0.50 * 1.1, ""},
+		{"us on an aggregate", with(UsageRecord{Model: fxHaiku, InputTokens: 3 * tenth, Calls: 3}, "", "us"),
+			0.3 * 0.10 * 1.1, ""},
+		{"fast without a fast rate", with(long, "fast", ""), 0, `rate "haiku-5.5" has no fast-mode price`},
+		{"us before 4.6", with(UsageRecord{Model: "claude-opus-4-5", InputTokens: 1}, "", "us"), 0,
+			`inference geo "us" has no price for rate "opus-4.5"`},
+		{"unknown speed", with(plain, "turbo", ""), 0, `speed "turbo" is not in the price table`},
+		{"unknown geo", with(plain, "", "eu"), 0, `inference geo "eu" is not in the price table`},
+		{"billed wins", UsageRecord{Model: fxHaiku, Speed: "fast", BilledUSD: &usd}, 0.5, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := callCost(pricing, tc.call)
+			if !near(got.cost, tc.cost) || got.unpricedTerms != tc.unpriced || got.priced != (tc.unpriced == "") {
+				t.Errorf("%+v, want cost %v, unpriced %q", got, tc.cost, tc.unpriced)
+			}
+		})
+	}
+}
+
+func TestUnpricedCallsAreNoted(t *testing.T) {
+	f := &fakeReader{spawns: []SpawnRecord{fxChild("s1", fxB3)}}
+	f.addUsage("s1", UsageRecord{Model: fxHaiku, Effort: fxLow, InputTokens: 10, Speed: "fast"})
+	f.addUsage("s1", UsageRecord{Model: fxHaiku, Effort: fxLow, InputTokens: 10, InferenceGeo: "eu"})
+	f.addUsage("s1", UsageRecord{Model: fxHaiku, Effort: fxLow, InputTokens: 10, InferenceGeo: "eu"})
+	rep := fxReport(t, f, fxDescs(t, fxPlan[2]))
+	want := []string{
+		fxHaiku + `: inference geo "eu" is not in the price table`,
+		fxHaiku + `: rate "haiku-5.5" has no fast-mode price`,
+	}
+	if !slices.Equal(rep.UnpricedCalls, want) || len(rep.UnpricedModels) != 0 || rep.Blocks[0].Cost != 0 {
+		t.Errorf("unpriced calls %v, models %v, cost %v", rep.UnpricedCalls, rep.UnpricedModels, rep.Blocks[0].Cost)
+	}
+	if !strings.Contains(rep.Markdown(), "- Unpriced calls ("+want[0]+"; "+want[1]+")") {
+		t.Errorf("the unpriced-calls note is missing:\n%s", rep.Markdown())
+	}
+}
+
 func TestExpectations(t *testing.T) {
 	r := fxRules(t)
 	pairs := func(over map[string]any) []Pair {
