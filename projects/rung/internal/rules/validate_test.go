@@ -222,6 +222,11 @@ func TestValidateRejects(t *testing.T) {
 		}, "rules.ladder.P4.name: must not be empty"},
 		{"rate negative", func(_ *testing.T, r *Rules) { r.Pricing.Rates["haiku"] = Rate{Input: -1} },
 			"rules.pricing.rates.haiku: rates must not be negative"},
+		{"tier threshold", func(_ *testing.T, r *Rules) { r.Pricing.Rates["haiku"] = Rate{LongPrompt: &RateTier{}} },
+			"rules.pricing.rates.haiku.long_prompt.above_input_tokens: must be at least 1"},
+		{"tier rate negative", func(_ *testing.T, r *Rules) {
+			r.Pricing.Rates["haiku"] = Rate{LongPrompt: &RateTier{AboveInputTokens: 1, CacheWrite1h: -1}}
+		}, "rules.pricing.rates.haiku.long_prompt: rates must not be negative"},
 		{"price regexp", func(_ *testing.T, r *Rules) { r.Pricing.Models[0].Match = "(" },
 			"rules.pricing.models[0].match: invalid regular expression"},
 		{"price rate key", func(_ *testing.T, r *Rules) { r.Pricing.Models[1].Rate = "gpt" },

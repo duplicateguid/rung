@@ -309,19 +309,76 @@ rules:
 # The audit's price table, in US dollars per million tokens. A call with a billed amount uses that instead. Rows
 # without cache-write rates price cache writes at the input rate. A model that no row matches is unpriced.
 #
-# Claude rows (cached_input is the cache hit rate; cache_write_5m and cache_write_1h are the 5-minute and 1-hour
-# cache writes) are the Claude Haiku 5.5 (prompts up to 100,000 tokens), Sonnet 5.5 and Opus 5.5 rates from
-# https://platform.claude.com/docs/en/about-claude/pricing, fetched 2026-12-11.
+# Claude rows: one per model on https://platform.claude.com/docs/en/about-claude/pricing, fetched 2026-12-11.
+# cached_input is the cache hit rate; cache_write_5m and cache_write_1h are the 5-minute and 1-hour cache writes.
+# long_prompt prices a call whose prompt (every input token: uncached, cache reads and cache writes) is over
+# above_input_tokens; the page prices Claude Haiku 5.5 that way above 100,000 tokens.
 pricing:
   rates:
-    haiku: {input: 0.10, cached_input: 0.01, cache_write_5m: 0.125, cache_write_1h: 0.20, output: 0.50}
-    sonnet: {input: 2.00, cached_input: 0.10, cache_write_5m: 2.50, cache_write_1h: 4.00, output: 10.00}
-    opus: {input: 4.00, cached_input: 0.20, cache_write_5m: 5.00, cache_write_1h: 8.00, output: 20.00}
+    fable-5.2: {input: 8.00, cached_input: 0.20, cache_write_5m: 10.00, cache_write_1h: 16.00, output: 40.00}
+    mythos-5.2: {input: 8.00, cached_input: 0.20, cache_write_5m: 10.00, cache_write_1h: 16.00, output: 40.00}
+    fable-5.1: {input: 10.00, cached_input: 0.25, cache_write_5m: 12.50, cache_write_1h: 20.00, output: 50.00}
+    mythos-5.1: {input: 10.00, cached_input: 0.25, cache_write_5m: 12.50, cache_write_1h: 20.00, output: 50.00}
+    fable-5: {input: 10.00, cached_input: 1.00, cache_write_5m: 12.50, cache_write_1h: 20.00, output: 50.00}
+    mythos-5: {input: 10.00, cached_input: 1.00, cache_write_5m: 12.50, cache_write_1h: 20.00, output: 50.00}
+    opus-5.5: {input: 4.00, cached_input: 0.20, cache_write_5m: 5.00, cache_write_1h: 8.00, output: 20.00}
+    opus-5: {input: 5.00, cached_input: 0.50, cache_write_5m: 6.25, cache_write_1h: 10.00, output: 25.00}
+    opus-4.8: {input: 5.00, cached_input: 0.50, cache_write_5m: 6.25, cache_write_1h: 10.00, output: 25.00}
+    opus-4.7: {input: 5.00, cached_input: 0.50, cache_write_5m: 6.25, cache_write_1h: 10.00, output: 25.00}
+    opus-4.6: {input: 5.00, cached_input: 0.50, cache_write_5m: 6.25, cache_write_1h: 10.00, output: 25.00}
+    opus-4.5: {input: 5.00, cached_input: 0.50, cache_write_5m: 6.25, cache_write_1h: 10.00, output: 25.00}
+    opus-4.1: {input: 15.00, cached_input: 1.50, cache_write_5m: 18.75, cache_write_1h: 30.00, output: 75.00}
+    opus-4: {input: 15.00, cached_input: 1.50, cache_write_5m: 18.75, cache_write_1h: 30.00, output: 75.00}
+    sonnet-5.5: {input: 2.00, cached_input: 0.10, cache_write_5m: 2.50, cache_write_1h: 4.00, output: 10.00}
+    sonnet-5: {input: 2.00, cached_input: 0.20, cache_write_5m: 2.50, cache_write_1h: 4.00, output: 10.00}
+    sonnet-4.6: {input: 3.00, cached_input: 0.30, cache_write_5m: 3.75, cache_write_1h: 6.00, output: 15.00}
+    sonnet-4.5: {input: 3.00, cached_input: 0.30, cache_write_5m: 3.75, cache_write_1h: 6.00, output: 15.00}
+    sonnet-4: {input: 3.00, cached_input: 0.30, cache_write_5m: 3.75, cache_write_1h: 6.00, output: 15.00}
+    haiku-5.5:
+      input: 0.10
+      cached_input: 0.01
+      cache_write_5m: 0.125
+      cache_write_1h: 0.20
+      output: 0.50
+      long_prompt:
+        above_input_tokens: 100000
+        input: 0.50
+        cached_input: 0.05
+        cache_write_5m: 0.625
+        cache_write_1h: 1.00
+        output: 2.50
+    haiku-4.5: {input: 1.00, cached_input: 0.10, cache_write_5m: 1.25, cache_write_1h: 2.00, output: 5.00}
     mai-flash: {input: 0.20, cached_input: 0.02, output: 1.20}
-  # Matched against the lower-cased model id; the first match wins.
+  # Matched in order against the lower-cased model id; the first match wins. A version must end the id or be followed
+  # by an 8-digit date (claude-opus-4-1-20250805) or by anything that is not a further version number, so 4-1
+  # never matches 4-10 and 4 never matches 4-1. The family rows at the end are fallbacks for ids no version row
+  # names, at the newest model's rates.
   models:
-    - {match: haiku, rate: haiku}
-    - {match: sonnet, rate: sonnet}
-    - {match: opus, rate: opus}
+    - {match: 'fable-5[.-]2(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: fable-5.2}
+    - {match: 'mythos-5[.-]2(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: mythos-5.2}
+    - {match: 'fable-5[.-]1(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: fable-5.1}
+    - {match: 'mythos-5[.-]1(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: mythos-5.1}
+    - {match: 'fable-5(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: fable-5}
+    - {match: 'mythos-5(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: mythos-5}
+    - {match: 'opus-5[.-]5(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: opus-5.5}
+    - {match: 'opus-5(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: opus-5}
+    - {match: 'opus-4[.-]8(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: opus-4.8}
+    - {match: 'opus-4[.-]7(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: opus-4.7}
+    - {match: 'opus-4[.-]6(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: opus-4.6}
+    - {match: 'opus-4[.-]5(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: opus-4.5}
+    - {match: 'opus-4[.-]1(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: opus-4.1}
+    - {match: 'opus-4(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: opus-4}
+    - {match: 'sonnet-5[.-]5(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: sonnet-5.5}
+    - {match: 'sonnet-5(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: sonnet-5}
+    - {match: 'sonnet-4[.-]6(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: sonnet-4.6}
+    - {match: 'sonnet-4[.-]5(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: sonnet-4.5}
+    - {match: 'sonnet-4(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: sonnet-4}
+    - {match: 'haiku-5[.-]5(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: haiku-5.5}
+    - {match: 'haiku-4[.-]5(?:$|-\d{8}|[^0-9.\-]|[.\-][^0-9])', rate: haiku-4.5}
+    - {match: fable, rate: fable-5.2}
+    - {match: mythos, rate: mythos-5.2}
+    - {match: opus, rate: opus-5.5}
+    - {match: sonnet, rate: sonnet-5.5}
+    - {match: haiku, rate: haiku-5.5}
     # MAI Code 1.x Flash only: there are no verified mai-code-2 rates, so Code 2 stays unpriced unless billed.
     - {match: 'mai-code-1\b|mai-flash', rate: mai-flash}

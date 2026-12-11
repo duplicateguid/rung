@@ -396,11 +396,27 @@ func (r *Rules) checkPricing() error {
 }
 
 func checkRate(path string, rate Rate) error {
-	values := []float64{rate.Input, rate.CachedInput, rate.Output, rate.CacheWrite5m, rate.CacheWrite1h}
-	if slices.ContainsFunc(values, func(v float64) bool { return v < 0 }) {
-		return model.Invalid(path, "rates must not be negative")
+	if anyNegative(rate.Input, rate.CachedInput, rate.Output, rate.CacheWrite5m, rate.CacheWrite1h) {
+		return model.Invalid(path, msgNegativeRates)
+	}
+	tier := rate.LongPrompt
+	if tier == nil {
+		return nil
+	}
+	tierPath := model.FieldPath(path, "long_prompt")
+	if tier.AboveInputTokens < 1 {
+		return model.Invalid(model.FieldPath(tierPath, "above_input_tokens"), "must be at least 1")
+	}
+	if anyNegative(tier.Input, tier.CachedInput, tier.Output, tier.CacheWrite5m, tier.CacheWrite1h) {
+		return model.Invalid(tierPath, msgNegativeRates)
 	}
 	return nil
+}
+
+const msgNegativeRates = "rates must not be negative"
+
+func anyNegative(values ...float64) bool {
+	return slices.ContainsFunc(values, func(v float64) bool { return v < 0 })
 }
 
 // FormatNote fills a note template the way Python's str.format does for one named field, in one left-to-right
