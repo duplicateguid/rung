@@ -25,5 +25,7 @@ task build   # static binary at artifacts/rung
 
 ## Releases
 
-Every pull request that changes code raises the version in `version.yaml`. A push to `main` publishes that version as a GitHub release
+Until `version.yaml` exists, builds report `dev`, nothing is released and the version check passes. Adding the file turns releases on.
+
+Every pull request into `main`, other than a docs-only one, raises the version in `version.yaml`. A push to `main` publishes that version as a GitHub release
 with the Linux binary attached.
