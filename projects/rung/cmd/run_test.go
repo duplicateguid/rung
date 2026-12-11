@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/duplicateguid/rung/projects/rung/internal/audit"
+	"github.com/duplicateguid/rung/projects/rung/internal/env"
 )
 
 const (
@@ -42,7 +43,14 @@ func sandbox(t *testing.T) string {
 	return home
 }
 
+// noEnv is an empty environment: no RUNG_TARGET and no detected agent tool, wherever the tests run.
+var noEnv = env.Map(nil)
+
+// runApp runs a in an empty environment unless the test gave it one.
 func runApp(a *app, stdin string, args ...string) result {
+	if a.lookupEnv == nil {
+		a.lookupEnv = noEnv
+	}
 	var out, errOut bytes.Buffer
 	code := a.run(context.Background(), args, Streams{In: strings.NewReader(stdin), Out: &out, Err: &errOut})
 	return result{code: code, out: out.String(), errOut: errOut.String()}

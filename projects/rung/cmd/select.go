@@ -4,23 +4,34 @@ import (
 	"github.com/duplicateguid/base-cli/projects/base-cli/output"
 	"github.com/spf13/cobra"
 
+	"github.com/duplicateguid/rung/projects/rung/internal/env"
 	"github.com/duplicateguid/rung/projects/rung/internal/model"
 	"github.com/duplicateguid/rung/projects/rung/internal/render"
 )
 
 // selectionFlags are the inputs of the commands that run the selector.
 type selectionFlags struct {
-	file  string
-	rules string
+	file   string
+	rules  string
+	target targetFlag
 }
 
 func (f *selectionFlags) register(cmd *cobra.Command, fileHelp string) {
 	cmd.Flags().StringVar(&f.file, flagFile, "", fileHelp)
 	cmd.Flags().StringVar(&f.rules, flagRules, "", rulesUsage)
+	f.target.register(cmd, &f.rules)
 }
 
-func (f *selectionFlags) run(cmd *cobra.Command) (selection, error) {
-	return selectAll(f.rules, f.file, cmd.InOrStdin())
+func (f *selectionFlags) run(cmd *cobra.Command, lookup env.Lookup) (selection, error) {
+	r, err := loadRules(f.rules)
+	if err != nil {
+		return selection{}, err
+	}
+	name, err := f.target.resolve(cmd, r, lookup)
+	if err != nil {
+		return selection{}, err
+	}
+	return selectAll(r, name, f.file, cmd.InOrStdin())
 }
 
 func (a *app) newSelectCmd() *cobra.Command {
@@ -32,7 +43,7 @@ func (a *app) newSelectCmd() *cobra.Command {
 			"and prints the response, or the array of responses, as JSON.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			s, err := flags.run(cmd)
+			s, err := flags.run(cmd, a.lookupEnv)
 			if err != nil {
 				return err
 			}
@@ -54,7 +65,7 @@ func (a *app) newSelectCmd() *cobra.Command {
 // Columns the table and the ladder share.
 var (
 	profileColumn = output.Column{Field: "profile"}
-	familyColumn  = output.Column{Field: "model_family", Header: "Model family"}
+	familyColumn  = output.Column{Field: keyModelFamily, Header: "Model family"}
 	effortColumn  = output.Column{Field: "effort"}
 )
 
@@ -85,7 +96,7 @@ func (a *app) newTableCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			s, err := flags.run(cmd)
+			s, err := flags.run(cmd, a.lookupEnv)
 			if err != nil {
 				return err
 			}
@@ -113,7 +124,7 @@ func (a *app) newPlanCmd() *cobra.Command {
 		Short: "Print the hierarchical plan for a blocks file",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runPlan(cmd, &flags, format)
+			return runPlan(cmd, &flags, format, a.lookupEnv)
 		},
 	}
 	flags.register(cmd, fileUsage)
@@ -122,12 +133,12 @@ func (a *app) newPlanCmd() *cobra.Command {
 	return cmd
 }
 
-func runPlan(cmd *cobra.Command, flags *selectionFlags, format *choice) error {
+func runPlan(cmd *cobra.Command, flags *selectionFlags, format *choice, lookup env.Lookup) error {
 	asJSON, err := wantsJSON(cmd, format)
 	if err != nil {
 		return err
 	}
-	s, err := flags.run(cmd)
+	s, err := flags.run(cmd, lookup)
 	if err != nil {
 		return err
 	}

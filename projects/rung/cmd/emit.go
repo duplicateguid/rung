@@ -82,8 +82,14 @@ func (o rowOutput) emit(cmd *cobra.Command, jsonAsked bool) error {
 	renderer := output.NewRenderer(cmd)
 	renderer.JSON = jsonAsked
 	switch {
-	case len(renderer.Fields) > 0 || (o.styled && !jsonAsked):
+	case len(renderer.Fields) > 0:
 		return renderer.Render(o.rows, o.columns)
+	case o.styled && !jsonAsked:
+		rows, err := withMappedFamilies(o.rows)
+		if err != nil {
+			return err
+		}
+		return renderer.Render(rows, o.columns)
 	case jsonAsked:
 		data, err := o.asJSON()
 		if err != nil {
@@ -92,4 +98,30 @@ func (o rowOutput) emit(cmd *cobra.Command, jsonAsked bool) error {
 		return writeLine(cmd.OutOrStdout(), data)
 	}
 	return writeLine(cmd.OutOrStdout(), []byte(o.markdown))
+}
+
+// Row keys of a family that a target mapped.
+const (
+	keyModelFamily    = "model_family"
+	keySelectedFamily = "selected_family"
+	errPrepareTable   = "prepare the table: %w"
+)
+
+// withMappedFamilies is rows as generic records whose model_family notes the family a target mapped it from,
+// "haiku (from mai)", as the markdown tables do.
+func withMappedFamilies(rows any) ([]map[string]any, error) {
+	data, err := json.Marshal(rows)
+	if err != nil {
+		return nil, fmt.Errorf(errPrepareTable, err)
+	}
+	var records []map[string]any
+	if err := json.Unmarshal(data, &records); err != nil {
+		return nil, fmt.Errorf(errPrepareTable, err)
+	}
+	for _, rec := range records {
+		if from, ok := rec[keySelectedFamily].(string); ok && from != "" {
+			rec[keyModelFamily] = fmt.Sprintf("%v (from %s)", rec[keyModelFamily], from)
+		}
+	}
+	return records, nil
 }

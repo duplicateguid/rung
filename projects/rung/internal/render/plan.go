@@ -140,10 +140,19 @@ func runsAs(r model.Response) *string {
 		c := r.Coordinator
 		return model.Ptr(fmt.Sprintf(runsAsFormat, c.Persona, orDash(modelEffort(&c.ModelFamily, &c.Effort)), r.ID))
 	case model.PatternDecompose:
-		return model.Ptr(fmt.Sprintf(runsAsFormat, subCoordinator, orDash(modelEffort(r.ModelFamily, r.Effort)), r.ID))
+		return model.Ptr(fmt.Sprintf(runsAsFormat, subCoordinator, orDash(blockModel(r)), r.ID))
 	case model.PatternSingle, model.PatternRefineSpec, model.PatternHuman:
 	}
-	return modelEffort(r.ModelFamily, r.Effort)
+	return blockModel(r)
+}
+
+// blockModel is the block's own "family / effort", noting the family a target mapped it from.
+func blockModel(r model.Response) *string {
+	pair := modelEffort(r.ModelFamily, r.Effort)
+	if pair == nil {
+		return nil
+	}
+	return model.Ptr(*pair + fromFamily(r.SelectedFamily))
 }
 
 func blockEntry(e Entry) Block {
@@ -221,7 +230,7 @@ func loopSection(e Entry) Section {
 
 func decomposeSection(e Entry, children []Child) Section {
 	d, r := e.Descriptor, e.Response
-	spec := append(commonSpec(e, coordinatorPersona, orDash(modelEffort(r.ModelFamily, r.Effort))),
+	spec := append(commonSpec(e, coordinatorPersona, orDash(blockModel(r))),
 		[2]string{colPattern, string(model.PatternDecompose) + ", one descriptor per child at depth 1"},
 		[2]string{specRisk, riskSpec(d)})
 	return Section{ID: r.ID, Kind: model.PatternDecompose, Title: optional(d.Title), Spec: spec, Children: children}

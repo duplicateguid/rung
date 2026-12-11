@@ -26,6 +26,6 @@ func tableRow(r model.Response) []string {
 	}
 	return []string{
 		r.ID, string(r.Pattern), orDash(r.Unit), orDash(r.ExecutionLocation), orDash(r.Profile),
-		orDash(r.ModelFamily), orDash(r.Effort), review, orDash(r.NextOnFailure), r.Rule,
+		orDash(r.ModelFamily) + fromFamily(r.SelectedFamily), orDash(r.Effort), review, orDash(r.NextOnFailure), r.Rule,
 	}
 }

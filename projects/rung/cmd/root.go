@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/pflag"
 
 	"github.com/duplicateguid/rung/projects/rung/internal/audit"
+	"github.com/duplicateguid/rung/projects/rung/internal/env"
 )
 
 const (
@@ -44,6 +45,8 @@ type app struct {
 	updater basecli.Updater
 	// isTerminal reports whether a command's output stream is a terminal; nil means ui.IsTerminal.
 	isTerminal func(io.Writer) bool
+	// lookupEnv reads the environment that resolves --target's default; the process environment when nil.
+	lookupEnv env.Lookup
 	// exit is the code of a command that ran to the end: 0, or an audit outcome's.
 	exit int
 }

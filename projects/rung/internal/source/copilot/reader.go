@@ -9,13 +9,14 @@ import (
 	"path/filepath"
 
 	"github.com/duplicateguid/rung/projects/rung/internal/audit"
+	"github.com/duplicateguid/rung/projects/rung/internal/env"
 )
 
 // ErrSessionNotFound reports a coordinator that neither the session store nor the session-state directory knows.
 var ErrSessionNotFound = fmt.Errorf("coordinator session not found: %w", fs.ErrNotExist)
 
 // EnvCoordinator is the environment variable Copilot sets to the running session's id.
-const EnvCoordinator = "COPILOT_AGENT_SESSION_ID"
+const EnvCoordinator = env.CopilotSession
 
 const (
 	homeDir      = ".copilot"

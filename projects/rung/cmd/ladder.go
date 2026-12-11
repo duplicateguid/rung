@@ -18,6 +18,7 @@ var ladderColumns = []output.Column{
 
 func (a *app) newLadderCmd() *cobra.Command {
 	var rulesPath string
+	var targetName targetFlag
 	var format *choice
 	cmd := &cobra.Command{
 		Use:   "ladder",
@@ -34,7 +35,12 @@ func (a *app) newLadderCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			rows := render.LadderRows(r)
+			name, err := targetName.resolve(cmd, r, a.lookupEnv)
+			if err != nil {
+				return err
+			}
+			mapping, _ := r.Target(name)
+			rows := render.LadderRows(r, mapping)
 			return rowOutput{
 				rows:     rows,
 				columns:  ladderColumns,
@@ -45,6 +51,7 @@ func (a *app) newLadderCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&rulesPath, flagRules, "", rulesUsage)
+	targetName.register(cmd, &rulesPath)
 	format = addChoice(cmd, flagFormat, "output format", formatAuto, formatMarkdown, formatJSON)
 	return cmd
 }

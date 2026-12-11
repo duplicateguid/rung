@@ -77,12 +77,9 @@ func (s selection) responses() []model.Response {
 	return out
 }
 
-// selectAll reads the rules and the descriptors and selects for each of them.
-func selectAll(rulesPath, file string, in io.Reader) (selection, error) {
-	r, err := loadRules(rulesPath)
-	if err != nil {
-		return selection{}, err
-	}
+// selectAll reads the descriptors and selects for each of them under r, mapped onto the target called targetName
+// ("" for none).
+func selectAll(r *rules.Rules, targetName, file string, in io.Reader) (selection, error) {
 	descs, isList, err := readDescriptors(file, in)
 	if err != nil {
 		return selection{}, err
@@ -90,6 +87,9 @@ func selectAll(rulesPath, file string, in io.Reader) (selection, error) {
 	s := selection{entries: make([]render.Entry, len(descs)), isList: isList}
 	for i, d := range descs {
 		response, err := engine.Select(d, r)
+		if err == nil {
+			response, err = engine.ApplyTarget(response, targetName, r)
+		}
 		if err != nil {
 			return selection{}, atItem(err, isList, i)
 		}
