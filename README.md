@@ -35,6 +35,7 @@ The files in `schemas/` are generated from the Go types and a test fails when th
 | `projects/rung/internal/audit/` | The spawn audit: the spawn and usage records shared by the Claude Code and GitHub Copilot readers, and the adherence report (matching, verdicts, cost, PR-comment rounds; see [docs/audit-report.md](docs/audit-report.md)) |
 | `projects/rung/internal/schemagen/` | Schema generation |
 | `projects/rung/internal/source/claude/` | Reads Claude Code transcripts into the audit records; desktop child sessions are linked through the app's session metadata |
+| `projects/rung/internal/render/` | The markdown table and the hierarchical plan (markdown and JSON) |
 | `schemas/` | Generated JSON schemas of the request, response and config file |
 | `projects/rung/testdata/` | Test fixtures |
 | `docs/` | Documentation |
