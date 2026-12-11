@@ -26,6 +26,9 @@ type Rules struct {
 	Escalation             Escalation                    `json:"escalation" yaml:"escalation"`
 	Override               Override                      `json:"override" yaml:"override"`
 	Rules                  []Rule                        `json:"rules" yaml:"rules"`
+	// Targets map the selected family per agent tool (claude, copilot, ...). Optional, so a rules file written
+	// before targets existed still decodes; the built-in rules define them.
+	Targets map[string]Target `json:"targets,omitempty" yaml:"targets,omitempty"`
 	// Pricing is optional: without it every call is unpriced unless the source records a billed amount.
 	Pricing Pricing `json:"pricing,omitzero" yaml:"pricing,omitempty"`
 }

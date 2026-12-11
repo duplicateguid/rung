@@ -91,6 +91,11 @@ func TestDefaultMatchesFixture(t *testing.T) {
 	got := mustLoad(t, "")
 	want := loadFixture(t)
 	want.Pricing = got.Pricing
+	// The Python selector has no targets; the built-in rules map mai to haiku for Claude Code only.
+	want.Targets = map[string]Target{
+		"claude":  {Families: map[model.Family]model.Family{model.FamilyMAI: model.FamilyHaiku}},
+		"copilot": {Families: map[model.Family]model.Family{}},
+	}
 	gotValue, wantValue := reflect.ValueOf(*got), reflect.ValueOf(*want)
 	for i := range gotValue.NumField() {
 		name := gotValue.Type().Field(i).Name

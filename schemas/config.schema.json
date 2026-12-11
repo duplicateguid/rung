@@ -998,6 +998,36 @@
         "escalates_to"
       ]
     },
+    "Target": {
+      "properties": {
+        "families": {
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "haiku",
+              "mai",
+              "sonnet",
+              "opus"
+            ]
+          },
+          "propertyNames": {
+            "type": "string",
+            "enum": [
+              "haiku",
+              "mai",
+              "sonnet",
+              "opus"
+            ]
+          },
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "families"
+      ]
+    },
     "UnitRules": {
       "properties": {
         "child_session_work_kinds": {
@@ -1240,6 +1270,16 @@
         "$ref": "#/$defs/Rule"
       },
       "type": "array"
+    },
+    "targets": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Target"
+      },
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "type": "object"
     },
     "pricing": {
       "$ref": "#/$defs/Pricing"
