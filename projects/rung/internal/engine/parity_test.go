@@ -40,7 +40,7 @@ func selected(t *testing.T, name string, edits ...edit) model.Response {
 	for _, e := range edits {
 		e(&d)
 	}
-	return selectOrSkip(t, d, loadRules(t))
+	return mustSelect(t, d, loadRules(t))
 }
 
 func retry(attempt int, failure model.PriorFailure) edit {
@@ -172,7 +172,7 @@ func TestExecutionLocation(t *testing.T) {
 	t.Run("cloud disabled forces local", func(t *testing.T) {
 		r := loadRules(t)
 		r.Execution.CloudEnabled = false
-		got := selectOrSkip(t, descriptorOf(t, vecCloud), r)
+		got := mustSelect(t, descriptorOf(t, vecCloud), r)
 		check(t, "execution_location", value(got.ExecutionLocation), model.LocationLocal)
 	})
 	t.Run("ineligible profile stays local", func(t *testing.T) {
@@ -226,7 +226,7 @@ func TestEffortClamping(t *testing.T) {
 			r.Families[model.FamilyMAI] = limits
 			d := descriptorOf(t, vecImplement)
 			d.UserOverride = &model.UserOverride{Profile: tt.profile, Effort: tt.effort}
-			check(t, "effort", value(selectOrSkip(t, d, r).Effort), tt.want)
+			check(t, "effort", value(mustSelect(t, d, r).Effort), tt.want)
 		})
 	}
 }
@@ -237,7 +237,7 @@ func TestFamilySwapIsDataOnly(t *testing.T) {
 	rung := r.Ladder[model.ProfileP0]
 	rung.ModelFamily = model.FamilyMAI
 	r.Ladder[model.ProfileP0] = rung
-	got := selectOrSkip(t, descriptorOf(t, vecExplore), r)
+	got := mustSelect(t, descriptorOf(t, vecExplore), r)
 	check(t, "swapped family", value(got.ModelFamily), model.FamilyMAI)
 }
 
@@ -307,7 +307,7 @@ func TestProfileOverrideKeepsLoopReview(t *testing.T) {
 func TestCriticalDomainsComeFromRules(t *testing.T) {
 	r := loadRules(t)
 	r.CriticalDomains = []model.RiskDomain{model.RiskCrypto}
-	check(t, "rule", selectOrSkip(t, descriptorOf(t, "S1a-critical-certain"), r).Rule, "R4b")
+	check(t, "rule", mustSelect(t, descriptorOf(t, "S1a-critical-certain"), r).Rule, "R4b")
 }
 
 func TestUnitAndPRTarget(t *testing.T) {
@@ -405,6 +405,6 @@ func TestBlockList(t *testing.T) {
 	}
 	r := loadRules(t)
 	for _, d := range descs {
-		check(t, "id", selectOrSkip(t, d, r).ID, d.ID)
+		check(t, "id", mustSelect(t, d, r).ID, d.ID)
 	}
 }
