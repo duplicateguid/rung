@@ -53,6 +53,32 @@ func TestTableCost(t *testing.T) {
 	}
 }
 
+func TestDefaultCacheWritesAreNotInputPriced(t *testing.T) {
+	pricing := fxRules(t).Pricing
+	cases := []struct {
+		model           string
+		input, w5m, w1h float64
+	}{
+		{fxHaiku, 0.10, 0.125, 0.20},
+		{fxSonnet, 2.00, 2.50, 4.00},
+		{fxOpus, 4.00, 5.00, 8.00},
+	}
+	for _, tc := range cases {
+		five := UsageRecord{Model: tc.model, CacheWrite5mTokens: fxMillion}
+		hour := UsageRecord{Model: tc.model, CacheWrite1hTokens: fxMillion}
+		got5, _, _ := callCost(pricing, five)
+		got1h, _, _ := callCost(pricing, hour)
+		if !near(got5, tc.w5m) || !near(got1h, tc.w1h) || near(got5, tc.input) || near(got1h, got5) {
+			t.Errorf("%s: 5m %v, 1h %v; want %v and %v, not the input rate %v", tc.model, got5, got1h, tc.w5m,
+				tc.w1h, tc.input)
+		}
+	}
+	flash := UsageRecord{Model: fxFlash, CacheWrite5mTokens: fxMillion, CacheWrite1hTokens: fxMillion}
+	if got, _, _ := callCost(pricing, flash); !near(got, 0.40) {
+		t.Errorf("a row without cache-write rates prices writes at its input rate: %v, want 0.40", got)
+	}
+}
+
 func TestExpectations(t *testing.T) {
 	r := fxRules(t)
 	pairs := func(over map[string]any) []Pair {

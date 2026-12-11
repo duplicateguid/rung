@@ -308,11 +308,15 @@ rules:
 
 # The audit's price table, in US dollars per million tokens. A call with a billed amount uses that instead. Rows
 # without cache-write rates price cache writes at the input rate. A model that no row matches is unpriced.
+#
+# Claude rows (cached_input is the cache hit rate; cache_write_5m and cache_write_1h are the 5-minute and 1-hour
+# cache writes) are the Claude Haiku 5.5 (prompts up to 100,000 tokens), Sonnet 5.5 and Opus 5.5 rates from
+# https://platform.claude.com/docs/en/about-claude/pricing, fetched 2026-12-11.
 pricing:
   rates:
-    haiku: {input: 0.10, cached_input: 0.01, output: 0.50}
-    sonnet: {input: 2.00, cached_input: 0.10, output: 10.00}
-    opus: {input: 4.00, cached_input: 0.20, output: 20.00}
+    haiku: {input: 0.10, cached_input: 0.01, cache_write_5m: 0.125, cache_write_1h: 0.20, output: 0.50}
+    sonnet: {input: 2.00, cached_input: 0.10, cache_write_5m: 2.50, cache_write_1h: 4.00, output: 10.00}
+    opus: {input: 4.00, cached_input: 0.20, cache_write_5m: 5.00, cache_write_1h: 8.00, output: 20.00}
     mai-flash: {input: 0.20, cached_input: 0.02, output: 1.20}
   # Matched against the lower-cased model id; the first match wins.
   models:

@@ -48,16 +48,61 @@ func mustLoad(t *testing.T, path string) *Rules {
 	return r
 }
 
+// claudeCacheWrites are the cache-write rates the default table adds to the Python audit's Claude rows: the
+// 5-minute and 1-hour rates from Anthropic's pricing page. Without them cache writes cost the input rate.
+var claudeCacheWrites = map[string][2]float64{
+	"haiku":  {0.125, 0.20},
+	"sonnet": {2.50, 4.00},
+	"opus":   {5.00, 8.00},
+}
+
+// withCacheWrites is defaultPricing plus claudeCacheWrites.
+func withCacheWrites() Pricing {
+	p := defaultPricing()
+	for key, writes := range claudeCacheWrites {
+		rate := p.Rates[key]
+		rate.CacheWrite5m, rate.CacheWrite1h = writes[0], writes[1]
+		p.Rates[key] = rate
+	}
+	return p
+}
+
 func TestDefaultMatchesFixture(t *testing.T) {
 	got := mustLoad(t, "")
 	want := loadFixture(t)
-	want.Pricing = defaultPricing()
+	want.Pricing = withCacheWrites()
 	gotValue, wantValue := reflect.ValueOf(*got), reflect.ValueOf(*want)
 	for i := range gotValue.NumField() {
 		name := gotValue.Type().Field(i).Name
 		if !reflect.DeepEqual(gotValue.Field(i).Interface(), wantValue.Field(i).Interface()) {
 			t.Errorf("%s:\n got %+v\nwant %+v", name, gotValue.Field(i), wantValue.Field(i))
 		}
+	}
+}
+
+func TestDefaultCacheWriteRates(t *testing.T) {
+	rates := mustLoad(t, "").Pricing.Rates
+	python := defaultPricing().Rates
+	for key, rate := range rates {
+		t.Run(key, func(t *testing.T) {
+			writes, claude := claudeCacheWrites[key]
+			if !claude {
+				if rate.CacheWrite5m != 0 || rate.CacheWrite1h != 0 {
+					t.Errorf("non-Claude row %s must have no cache-write rates: %+v", key, rate)
+				}
+				return
+			}
+			if rate.CacheWrite5m != writes[0] || rate.CacheWrite1h != writes[1] {
+				t.Errorf("cache writes %v/%v, want %v", rate.CacheWrite5m, rate.CacheWrite1h, writes)
+			}
+			if rate.CacheWrite5m == rate.Input || rate.CacheWrite1h == rate.Input || rate.CacheWrite5m == rate.CacheWrite1h {
+				t.Errorf("cache writes must differ from the input rate and from each other: %+v", rate)
+			}
+			base := python[key]
+			if rate.Input != base.Input || rate.CachedInput != base.CachedInput || rate.Output != base.Output {
+				t.Errorf("input, cached and output rates changed: %+v, want %+v", rate, base)
+			}
+		})
 	}
 }
 
