@@ -11,6 +11,8 @@ type sessionMeta struct {
 	repository string
 	cwd        string
 	createdAt  string
+	// summary is the session's title, when it records one.
+	summary string
 	// message is the first user message; hasMessage is false when the log holds none.
 	message    string
 	hasMessage bool
@@ -44,6 +46,11 @@ func workspaceField(line string) (key, value string, ok bool) {
 		return "", "", false
 	}
 	return strings.TrimSpace(key), unquote(value), true
+}
+
+// workspaceSummary is the title a workspace.yaml records: its summary, else its name.
+func workspaceSummary(workspace map[string]string) string {
+	return cmp.Or(workspace[keySummary], workspace[keyName])
 }
 
 // readWorkspace returns the top-level scalar keys of a session's workspace.yaml; empty when it cannot be read.
@@ -106,5 +113,6 @@ func (r *Reader) stateSession(sessionID string, workspace map[string]string) (se
 	head.repository = cmp.Or(workspace[keyRepository], head.repository)
 	head.cwd = cmp.Or(workspace[keyCwd], head.cwd)
 	head.createdAt = cmp.Or(workspace[keyCreatedAt], head.createdAt)
+	head.summary = workspaceSummary(workspace)
 	return head, true
 }
