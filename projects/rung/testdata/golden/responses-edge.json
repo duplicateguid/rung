@@ -1,0 +1,132 @@
+[
+  {
+    "id": "E1",
+    "pattern": "single",
+    "profile": "P2",
+    "model_family": "sonnet",
+    "model_id": null,
+    "effort": "medium",
+    "loop_cap": 2,
+    "requires_independent_review": false,
+    "next_on_failure": "P3",
+    "unit": "child_session",
+    "pr_target": "integration",
+    "execution_location": "local",
+    "rule": "R8.2",
+    "rationale": "sonnet-medium (P2) via R8.2: verifiable, default build."
+  },
+  {
+    "id": "E|2",
+    "pattern": "single",
+    "profile": "P2",
+    "model_family": "sonnet",
+    "model_id": null,
+    "effort": "medium",
+    "loop_cap": 2,
+    "requires_independent_review": false,
+    "next_on_failure": "P3",
+    "unit": "child_session",
+    "pr_target": "integration",
+    "execution_location": "local",
+    "rule": "R8.2",
+    "rationale": "sonnet-medium (P2) via R8.2: verifiable, default build."
+  },
+  {
+    "id": "E3",
+    "pattern": "decompose",
+    "profile": "P2",
+    "model_family": "sonnet",
+    "model_id": null,
+    "effort": "medium",
+    "loop_cap": 2,
+    "requires_independent_review": false,
+    "next_on_failure": "P3",
+    "unit": "child_session",
+    "pr_target": "f|b",
+    "execution_location": "local",
+    "rule": "R2",
+    "rationale": "sonnet-medium (P2) via R2: block is large or has 3+ independent seams at depth 0, so a coordinator decomposes it."
+  },
+  {
+    "id": "E4",
+    "pattern": "human",
+    "profile": null,
+    "model_family": null,
+    "model_id": null,
+    "effort": null,
+    "loop_cap": 2,
+    "requires_independent_review": false,
+    "next_on_failure": null,
+    "unit": null,
+    "pr_target": null,
+    "execution_location": null,
+    "rule": "R0",
+    "rationale": "human via R0: ladder exhausted, so a human decides."
+  },
+  {
+    "id": "E5",
+    "pattern": "single",
+    "profile": "P4M",
+    "model_family": "opus",
+    "model_id": null,
+    "effort": "medium",
+    "loop_cap": 2,
+    "requires_independent_review": false,
+    "next_on_failure": "P4",
+    "unit": "child_session",
+    "pr_target": null,
+    "execution_location": "local",
+    "rule": "R3.0b",
+    "rationale": "opus-medium (P4M) via R3.0b: planning is the reasoning-heavy work the coordinator delegates; Opus/medium is the floor."
+  },
+  {
+    "id": "E6",
+    "pattern": "review_loop",
+    "profile": null,
+    "model_family": null,
+    "model_id": null,
+    "effort": null,
+    "loop_cap": 2,
+    "requires_independent_review": true,
+    "next_on_failure": "human",
+    "unit": "child_session",
+    "pr_target": "integration",
+    "execution_location": "local",
+    "rule": "R4a",
+    "rationale": "review_loop (sub-coordinator sonnet-medium) via R4a: risky code that is in a critical domain, novel, partly specified or weakly verified (novelty=novel, spec_precision=clear, verifier=unit_tests); Opus implements and reviews in fresh contexts, Sonnet coordinates and applies fixes.",
+    "coordinator": {
+      "profile": "P2",
+      "model_family": "sonnet",
+      "effort": "medium",
+      "persona": "sub-coordinator"
+    },
+    "steps": [
+      {
+        "step": "implement",
+        "profile": "P4M",
+        "model_family": "opus",
+        "effort": "medium",
+        "unit": "task_agent"
+      },
+      {
+        "step": "review",
+        "profile": "P4",
+        "model_family": "opus",
+        "effort": "high",
+        "unit": "task_agent",
+        "agent": "reviewer",
+        "fresh_context": true
+      },
+      {
+        "step": "fix",
+        "profile": "P2",
+        "model_family": "sonnet",
+        "effort": "medium",
+        "unit": "task_agent"
+      }
+    ],
+    "max_cycles": 2,
+    "closing_review": true,
+    "on_exhausted": "human"
+  }
+]

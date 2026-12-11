@@ -1,0 +1,177 @@
+{
+  "blocks": [
+    {
+      "id": "E1",
+      "title": null,
+      "unit": "child_session",
+      "location": "local",
+      "pattern": "single",
+      "runs_as": "sonnet / medium",
+      "rule": "R8.2",
+      "pr_target": "integration",
+      "deps": [],
+      "section": null
+    },
+    {
+      "id": "E|2",
+      "title": "Café → naïve 😀 <a&b> \"q\" \\ back\r\nnew\rcr\nlf\ttab     \\u2028 \u0001  \b \f",
+      "unit": "child_session",
+      "location": "local",
+      "pattern": "single",
+      "runs_as": "sonnet / medium",
+      "rule": "R8.2",
+      "pr_target": "integration",
+      "deps": [
+        "E|1",
+        "x\ny"
+      ],
+      "section": null
+    },
+    {
+      "id": "E3",
+      "title": "Splitting with no children",
+      "unit": "child_session",
+      "location": "local",
+      "pattern": "decompose",
+      "runs_as": "sub-coordinator sonnet / medium, see §E3",
+      "rule": "R2",
+      "pr_target": "f|b",
+      "deps": [],
+      "section": "E3"
+    },
+    {
+      "id": "E4",
+      "title": "Out of attempts",
+      "unit": null,
+      "location": null,
+      "pattern": "human",
+      "runs_as": null,
+      "rule": "R0",
+      "pr_target": "none",
+      "deps": [],
+      "section": null
+    },
+    {
+      "id": "E5",
+      "title": null,
+      "unit": "child_session",
+      "location": "local",
+      "pattern": "single",
+      "runs_as": "opus / medium",
+      "rule": "R3.0b",
+      "pr_target": "none",
+      "deps": [],
+      "section": null
+    },
+    {
+      "id": "E6",
+      "title": null,
+      "unit": "child_session",
+      "location": "local",
+      "pattern": "review_loop",
+      "runs_as": "sub-coordinator sonnet / medium, see §E6",
+      "rule": "R4a",
+      "pr_target": "integration",
+      "deps": [],
+      "section": "E6"
+    }
+  ],
+  "sections": [
+    {
+      "id": "E3",
+      "kind": "decompose",
+      "title": "Splitting with no children",
+      "spec": [
+        [
+          "Persona",
+          "`coordinator`"
+        ],
+        [
+          "Model / effort",
+          "sonnet / medium"
+        ],
+        [
+          "Branch",
+          "`x|y`, from the integration branch"
+        ],
+        [
+          "PR target",
+          "`f|b`"
+        ],
+        [
+          "Pattern",
+          "decompose, one descriptor per child at depth 1"
+        ],
+        [
+          "Risk domains",
+          "secrets"
+        ]
+      ],
+      "children": []
+    },
+    {
+      "id": "E6",
+      "kind": "review_loop",
+      "title": null,
+      "spec": [
+        [
+          "Persona",
+          "`sub-coordinator`"
+        ],
+        [
+          "Model / effort",
+          "sonnet / medium"
+        ],
+        [
+          "Branch",
+          "`feature/x`, from the integration branch"
+        ],
+        [
+          "PR target",
+          "`integration`"
+        ],
+        [
+          "Pattern",
+          "review_loop, max 2 fix cycles plus closing review"
+        ],
+        [
+          "Exit",
+          "accepted by Opus (high) → open PR. Exhausted → report open findings to parent → human."
+        ],
+        [
+          "Risk domains",
+          "auth"
+        ]
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "step": "Implement",
+          "unit": "task_agent",
+          "model_effort": "opus / medium (novel block)",
+          "input": "brief",
+          "output": "commits",
+          "repeats": "once"
+        },
+        {
+          "n": 2,
+          "step": "Review",
+          "unit": "task_agent (`reviewer`)",
+          "model_effort": "opus / high",
+          "input": "diff + brief",
+          "output": "findings",
+          "repeats": "≤ 3"
+        },
+        {
+          "n": 3,
+          "step": "Fix",
+          "unit": "task_agent",
+          "model_effort": "sonnet / medium",
+          "input": "findings",
+          "output": "fixups",
+          "repeats": "≤ 2"
+        }
+      ]
+    }
+  ]
+}
