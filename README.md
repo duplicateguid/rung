@@ -28,7 +28,7 @@ task build   # static binary at artifacts/rung
 | `projects/rung/cmd/` | Command line |
 | `projects/rung/internal/model/` | Domain types: the selection request (descriptor), response and enums, with strict decoding and validation |
 | `projects/rung/internal/rules/` | The rules config types (ladder, typed rule predicates, templates, price table), their validation, loading and the embedded defaults (`default.yaml`) |
-| `projects/rung/internal/engine/` | The selection engine |
+| `projects/rung/internal/engine/` | The selection engine: the first matching rule, then the user override (U0), then escalation on a retry (R0), producing a response byte-identical to the Python selector's |
 | `projects/rung/internal/audit/` | The spawn audit, with the spawn and usage records shared by the Claude Code and GitHub Copilot readers |
 | `schemas/` | Generated JSON schemas |
 | `projects/rung/testdata/` | Test fixtures |
