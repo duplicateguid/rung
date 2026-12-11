@@ -34,6 +34,9 @@ type UsageEntry struct {
 	Tally
 	// UnpricedModels lists the model ids of unbilled calls that have no price-table rate, so cost no dollars.
 	UnpricedModels []string `json:"unpriced_models,omitempty"`
+	// UntieredModels lists the model ids of unbilled aggregated records priced at the base rate although the rate
+	// has a long-prompt tier.
+	UntieredModels []string `json:"untiered_models,omitempty"`
 	// PassedOnly marks a pair taken from a cloud spawn's call arguments: checked against the expectation but never
 	// costed, because the spawn has no local usage.
 	PassedOnly bool `json:"passed_only,omitempty"`
@@ -50,13 +53,21 @@ func pool(pricing rules.Pricing, records []UsageRecord) []UsageEntry {
 
 // callEntry is the usage entry of one call.
 func callEntry(pricing rules.Pricing, u UsageRecord) UsageEntry {
-	cost, table, priced := callCost(pricing, u)
+	priced := callCost(pricing, u)
+	calls := u.CallCount()
 	entry := UsageEntry{
-		Pair:  Pair{Family: pairName(u.Model), Effort: u.Effort},
-		Tally: Tally{Calls: 1, Cost: cost, TableCost: table, Premium: u.Premium, BilledCalls: boolCount(u.Billed())},
+		Pair: Pair{Family: pairName(u.Model), Effort: u.Effort},
+		Tally: Tally{
+			Calls: calls, Cost: priced.cost, TableCost: priced.table, Premium: u.Premium,
+			BilledCalls: calls * boolCount(u.Billed()),
+		},
 	}
-	if !priced {
-		entry.UnpricedModels = []string{cmp.Or(u.Model, unknownModel)}
+	name := cmp.Or(u.Model, unknownModel)
+	if !priced.priced {
+		entry.UnpricedModels = []string{name}
+	}
+	if priced.untiered {
+		entry.UntieredModels = []string{name}
 	}
 	return entry
 }
@@ -74,6 +85,9 @@ func merge(groups ...[]UsageEntry) []UsageEntry {
 			entry.add(u.Tally)
 			for _, m := range u.UnpricedModels {
 				entry.UnpricedModels = addSorted(entry.UnpricedModels, m)
+			}
+			for _, m := range u.UntieredModels {
+				entry.UntieredModels = addSorted(entry.UntieredModels, m)
 			}
 		}
 	}
