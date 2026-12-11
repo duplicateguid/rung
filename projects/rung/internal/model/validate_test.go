@@ -1,9 +1,11 @@
 package model
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -168,5 +170,55 @@ func TestMarshalJSONEscaping(t *testing.T) {
 	}
 	if _, err := MarshalJSON(func() {}); err == nil {
 		t.Fatal("unsupported value marshalled")
+	}
+}
+
+// TestRequestRejections ports the Python selector's request validation cases, from JSON input to error path.
+func TestRequestRejections(t *testing.T) {
+	planBlock := func(extra string, writes bool) string {
+		fields := descriptorFields()
+		fields["work_kind"] = json.RawMessage(`"plan"`)
+		fields["writes_code"] = json.RawMessage(strconv.FormatBool(writes))
+		if extra != "" {
+			fields["user_override"] = json.RawMessage(extra)
+		}
+		return encodeFields(fields)
+	}
+	tests := []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{"missing field", withoutField("verifier"), "$: missing required field 'verifier'"},
+		{"empty object", `{}`, "$: missing required field 'id'"},
+		{"bad json", `{not json`, "$: invalid JSON"},
+		{"bad enum", withField("work_kind", `"nope"`), "$.work_kind:"},
+		{"depth string", withField("depth", `"0"`), "$.depth:"},
+		{"writes_code integer", withField("writes_code", "1"), "$.writes_code:"},
+		{"no seams", withField("independent_seams", "0"), "$.independent_seams:"},
+		{"unknown override key", withField("user_override", `{"bogus": 1}`), "$.user_override:"},
+		{"repeated risk", withField("risk_domains", `["auth", "auth"]`), "$.risk_domains:"},
+		{"integration branch type", withField("integration_branch", "3"), "$.integration_branch:"},
+		{"plan writes code", planBlock("", true), "$.writes_code: work_kind=plan"},
+		{"plan decompose", planBlock(`{"pattern": "decompose"}`, false), "$.user_override: work_kind=plan"},
+		{"plan single", planBlock(`{"pattern": "single"}`, false), ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, isList, err := DecodeDescriptors([]byte(tt.input))
+			if isList {
+				t.Fatal("an object decoded as a list")
+			}
+			if tt.want == "" {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				return
+			}
+			var ve *ValidationError
+			if !errors.As(err, &ve) || !strings.HasPrefix(err.Error(), tt.want) {
+				t.Fatalf("error = %v, want prefix %q", err, tt.want)
+			}
+		})
 	}
 }
