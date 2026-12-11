@@ -19,7 +19,10 @@ task build   # static binary at artifacts/rung
 | Path | Contents |
 |---|---|
 | `projects/rung/cmd/` | Command line |
-| `projects/rung/internal/` | Selection engine, rules, rendering and audit packages |
+| `projects/rung/internal/model/` | Domain types: the selection request (descriptor), response and enums, with strict decoding and validation |
+| `projects/rung/internal/rules/` | The rules config types (ladder, typed rule predicates, templates, price table) and their validation |
+| `projects/rung/internal/engine/` | The selection engine |
+| `projects/rung/internal/audit/` | The spawn audit, with the spawn and usage records shared by the Claude Code and GitHub Copilot readers |
 | `schemas/` | Generated JSON schemas |
 | `projects/rung/testdata/` | Test fixtures |
 | `docs/` | Documentation |
