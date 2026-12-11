@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="175" viewBox="0 0 380 175" role="img" aria-labelledby="t">
+  <title id="t">rung: a robot peeking over a terminal that runs rung select</title>
+  <line x1="90" y1="23" x2="90" y2="13" stroke="#7F56D9" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="90" cy="10" r="4" fill="#E0952E"/>
+  <rect x="68" y="23" width="44" height="40" rx="10" fill="#7F56D9"/>
+  <circle cx="81" cy="39" r="4" fill="#FFFFFF"/>
+  <circle cx="99" cy="39" r="4" fill="#FFFFFF"/>
+  <rect x="10" y="55" width="170" height="110" rx="10" fill="#1E1E2E"/>
+  <circle cx="64" cy="57" r="6" fill="#7F56D9"/>
+  <circle cx="116" cy="57" r="6" fill="#7F56D9"/>
+  <circle cx="24" cy="69" r="4" fill="#F38BA8"/>
+  <circle cx="37" cy="69" r="4" fill="#F9E2AF"/>
+  <circle cx="50" cy="69" r="4" fill="#A6E3A1"/>
+  <text x="24" y="97" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#A6E3A1">$ rung select</text>
+  <rect x="26" y="137" width="10" height="10" rx="2" fill="#3B9C6E"/>
+  <rect x="40" y="130" width="10" height="17" rx="2" fill="#1D9E9E"/>
+  <rect x="54" y="123" width="10" height="24" rx="2" fill="#3B6FD6"/>
+  <rect x="68" y="116" width="10" height="31" rx="2" fill="#7F56D9"/>
+  <text x="88" y="146" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#CDD6F4">opus·high</text>
+  <text x="200" y="130" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="76" font-weight="600" letter-spacing="-1" fill="#1F2328">rung</text>
+</svg>
