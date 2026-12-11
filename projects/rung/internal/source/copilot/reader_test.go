@@ -16,6 +16,14 @@ func TestCoordinator(t *testing.T) {
 	full := audit.Coordinator{
 		ID: coordID, Source: audit.SourceCopilot, CreatedAt: at(0), Cwd: "/work/app", Repository: "example/app",
 	}
+	titled := func(summary string) audit.Coordinator {
+		c := full
+		c.Summary = summary
+		return c
+	}
+	named := t.TempDir()
+	writeFile(t, filepath.Join(named, coordID, "workspace.yaml"),
+		"repository: example/app\ncwd: /work/app\ncreated_at: 2026-01-15T10:00:00Z\nname: Named session\n")
 	logOnly := t.TempDir()
 	writeFile(t, filepath.Join(logOnly, coordID, eventsFile),
 		`{"type":"session.start","data":{"context":{"repository":"example/app","cwd":"/work/app"}},`+
@@ -25,8 +33,9 @@ func TestCoordinator(t *testing.T) {
 		want                   audit.Coordinator
 		wantErr                error
 	}{
-		{name: "store", store: fixtureStore(t), id: coordID, want: full},
-		{name: "state directory", state: fixtureState(), id: coordID, want: full},
+		{name: "store", store: fixtureStore(t), id: coordID, want: titled("Plan the story")},
+		{name: "workspace name", state: named, id: coordID, want: titled("Named session")},
+		{name: "state directory", state: fixtureState(), id: coordID, want: titled("Fix: the thing")},
 		{name: "events log only", state: logOnly, id: coordID, want: full},
 		{name: "unknown", state: fixtureState(), store: fixtureStore(t), id: "nope", wantErr: ErrSessionNotFound},
 		{name: "no sources", id: coordID, wantErr: ErrSessionNotFound},
@@ -44,7 +53,7 @@ func TestCoordinator(t *testing.T) {
 			store: newStore(t, fixtureSQL(t, "schema.sql"),
 				"INSERT INTO sessions (id, created_at) VALUES ('coord-0000', '2026-01-15 10:00:00')"),
 			id:   coordID,
-			want: full,
+			want: titled("Fix: the thing"),
 		},
 	}
 	for _, tt := range tests {

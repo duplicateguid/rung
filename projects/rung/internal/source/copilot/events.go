@@ -24,6 +24,7 @@ const (
 	keyArguments  = "arguments"
 	keyContent    = "content"
 	keyName       = "name"
+	keySummary    = "summary"
 	keyRepository = "repository"
 	keyCwd        = "cwd"
 	keyCreatedAt  = "created_at"

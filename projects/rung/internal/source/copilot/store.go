@@ -26,6 +26,7 @@ var missingSchema = []string{"no such table", "no such column"}
 const (
 	querySession = "SELECT repository, created_at FROM sessions WHERE id = ?"
 	queryCwd     = "SELECT cwd FROM sessions WHERE id = ?"
+	querySummary = "SELECT summary FROM sessions WHERE id = ?"
 	// queryCandidates lists sessions created on or after a day, with their first message.
 	queryCandidates = "SELECT s.id, s.created_at, t.user_message FROM sessions s " +
 		"JOIN turns t ON t.session_id = s.id AND t.turn_index = 0 " +

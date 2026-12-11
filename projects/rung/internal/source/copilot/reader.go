@@ -75,11 +75,19 @@ func (r *Reader) storeCoordinator(id string) (meta sessionMeta, found bool, err 
 	if err != nil {
 		return sessionMeta{}, false, err
 	}
+	summaries, err := query(r.db, querySummary, scanString, id)
+	if err != nil {
+		return sessionMeta{}, false, err
+	}
 	meta = rows[0]
 	if len(cwds) > 0 {
 		meta.cwd = cwds[0]
 	}
+	if len(summaries) > 0 {
+		meta.summary = summaries[0]
+	}
 	workspace := r.readWorkspace(id)
+	meta.summary = cmp.Or(meta.summary, workspaceSummary(workspace))
 	meta.cwd = cmp.Or(meta.cwd, workspace[keyCwd])
 	meta.repository = cmp.Or(meta.repository, workspace[keyRepository])
 	return meta, true, nil
@@ -104,5 +112,6 @@ func (r *Reader) Coordinator(id string) (audit.Coordinator, error) {
 		CreatedAt:  parseTime(meta.createdAt),
 		Cwd:        meta.cwd,
 		Repository: meta.repository,
+		Summary:    meta.summary,
 	}, nil
 }
