@@ -403,13 +403,31 @@ func checkRate(path string, rate Rate) error {
 	return nil
 }
 
-// FormatNote fills a note template the way Python's str.format does for one named field: {name} becomes value
-// and {{ and }} become single braces.
+// FormatNote fills a note template the way Python's str.format does for one named field, in one left-to-right
+// pass: {{ and }} become single braces and {name} becomes value. Any other {field} is kept as written; Validate
+// rejects such templates.
 func FormatNote(tmpl, name, value string) string {
-	const open, closing = "\x00", "\x01"
-	escaped := strings.NewReplacer("{{", open, "}}", closing).Replace(tmpl)
-	filled := strings.ReplaceAll(escaped, "{"+name+"}", value)
-	return strings.NewReplacer(open, "{", closing, "}").Replace(filled)
+	var out strings.Builder
+	for i := 0; i < len(tmpl); {
+		n, text := formatToken(tmpl[i:], name, value)
+		out.WriteString(text)
+		i += n
+	}
+	return out.String()
+}
+
+// formatToken reads one token at the start of rest: an escaped brace, a {field}, or one plain byte. It returns
+// the bytes consumed and the text they render as.
+func formatToken(rest, name, value string) (int, string) {
+	if strings.HasPrefix(rest, "{{") || strings.HasPrefix(rest, "}}") {
+		return 2, rest[:1]
+	}
+	if rest[0] == '{' {
+		if end := strings.IndexByte(rest, '}'); end > 0 && rest[1:end] == name {
+			return end + 1, value
+		}
+	}
+	return 1, rest[:1]
 }
 
 // placeholderRE finds {name} placeholders once {{ and }} escapes are removed.
