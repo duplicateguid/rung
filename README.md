@@ -1,4 +1,9 @@
-# rung
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img alt="rung" src="docs/assets/logo-light.svg" width="380">
+  </picture>
+</p>
 
 A Go CLI that selects the model and effort for a unit of delegated work, and audits what was actually spawned.
 
