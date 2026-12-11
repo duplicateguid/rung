@@ -3,8 +3,8 @@ package copilot
 import (
 	"cmp"
 	"database/sql"
-	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -12,7 +12,7 @@ import (
 )
 
 // ErrSessionNotFound reports a coordinator that neither the session store nor the session-state directory knows.
-var ErrSessionNotFound = errors.New("coordinator session not found")
+var ErrSessionNotFound = fmt.Errorf("coordinator session not found: %w", fs.ErrNotExist)
 
 // EnvCoordinator is the environment variable Copilot sets to the running session's id.
 const EnvCoordinator = "COPILOT_AGENT_SESSION_ID"
