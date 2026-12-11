@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: '3'
+
+vars:
+  EXECUTABLE: '{{.ROOT_DIR}}/artifacts/rung'
+  PACKAGE: github.com/duplicateguid/rung
+  COVERAGE: '{{.ROOT_DIR}}/artifacts/coverage.out'
+  VERSION:
+    sh: awk '$1 == "version:" {print $2}' '{{.ROOT_DIR}}/version.yaml' 2>/dev/null || echo dev
+  # Empty history (or a source archive) must not break the build.
+  COMMIT:
+    sh: git rev-parse --short HEAD 2>/dev/null || echo unknown
+  BUILD_DATE:
+    sh: date -u +%Y-%m-%dT%H:%M:%SZ
+
+tasks:
+  default:
+    cmds:
+      - task: build
+      - task: test
+
+  build:
+    desc: Build the standalone Go executable
+    deps: [clean]
+    cmds:
+      - mkdir -p '{{.ROOT_DIR}}/artifacts'
+      - >-
+        CGO_ENABLED=0 go build -trimpath
+        -ldflags '-s -w
+        -X {{.PACKAGE}}/cmd.Version={{.VERSION}}
+        -X {{.PACKAGE}}/cmd.GitCommit={{.COMMIT}}
+        -X {{.PACKAGE}}/cmd.BuildDate={{.BUILD_DATE}}'
+        -o '{{.EXECUTABLE}}' .
+    silent: true
+
+  test:
+    desc: Check formatting, vet, race tests, and coverage
+    cmds:
+      - mkdir -p '{{.ROOT_DIR}}/artifacts'
+      - |
+        unformatted="$(gofmt -l .)"
+        if [ -n "$unformatted" ]; then
+          echo "Files need gofmt: $unformatted" >&2
+          exit 1
+        fi
+      - go vet ./...
+      - go test -race -coverprofile='{{.COVERAGE}}' ./...
+      - >-
+        go tool cover -func='{{.COVERAGE}}' |
+        awk 'END {gsub("%", "", $3); printf "Statement coverage: %s%%\n", $3;
+        if ($3 + 0 < 85) {print "Coverage must be at least 85%" > "/dev/stderr"; exit 1}}'
+    silent: true
+
+  clean:
+    desc: Clean build artifacts
+    cmds:
+      - rm -rf '{{.ROOT_DIR}}/artifacts/'
+    silent: true
