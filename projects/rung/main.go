@@ -2,12 +2,19 @@
 package main
 
 import (
-	"fmt"
+	"context"
 	"os"
+	"os/signal"
 
 	"github.com/duplicateguid/rung/projects/rung/cmd"
 )
 
 func main() {
-	_, _ = fmt.Fprintln(os.Stdout, cmd.VersionLine())
+	os.Exit(run(os.Args[1:], cmd.Streams{In: os.Stdin, Out: os.Stdout, Err: os.Stderr}))
+}
+
+func run(args []string, streams cmd.Streams) int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	return cmd.Run(ctx, args, streams)
 }

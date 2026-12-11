@@ -1,0 +1,89 @@
+// Package cmd holds the rung command line.
+package cmd
+
+import (
+	"context"
+	"io"
+
+	basecli "github.com/duplicateguid/base-cli/projects/base-cli"
+	"github.com/duplicateguid/base-cli/projects/base-cli/output"
+	"github.com/spf13/cobra"
+
+	"github.com/duplicateguid/rung/projects/rung/internal/audit"
+)
+
+const (
+	programName = "rung"
+	releaseRepo = "duplicateguid/rung"
+
+	// exitFailure is the code of every error: bad input, a bad config file, or a failed read or request.
+	exitFailure = audit.RunErrorExitCode
+
+	flagFile    = "file"
+	flagRules   = "rules"
+	flagFormat  = "format"
+	flagForce   = "force"
+	rulesUsage  = "rules file (default: the user config, else the built-in rules)"
+	fileUsage   = "JSON array of descriptors"
+	versionText = programName + " {{.Version}}\n"
+)
+
+// Streams are the process streams a command run reads and writes.
+type Streams struct {
+	In  io.Reader
+	Out io.Writer
+	Err io.Writer
+}
+
+// app is one command run: its outside dependencies and the exit code a successful command asks for.
+type app struct {
+	newGitHub func() (audit.GitHub, error)
+	// updater replaces the GitHub release updater when set.
+	updater basecli.Updater
+	// exit is the code of a command that ran to the end: 0, or an audit outcome's.
+	exit int
+}
+
+// Run executes the command line args (without the program name) and returns the process exit code.
+func Run(ctx context.Context, args []string, streams Streams) int {
+	return (&app{newGitHub: newGitHub}).run(ctx, args, streams)
+}
+
+func (a *app) run(ctx context.Context, args []string, streams Streams) int {
+	root := a.newRoot(streams)
+	root.SetArgs(args)
+	if err := basecli.Execute(ctx, root, basecli.WithPlainFlag(output.FlagJSON)); err != nil {
+		return exitFailure
+	}
+	return a.exit
+}
+
+func (a *app) newRoot(streams Streams) *cobra.Command {
+	return basecli.New(basecli.Options{
+		Use:               programName,
+		Short:             "Select a model and effort for delegated work, and audit what was spawned",
+		Build:             basecli.BuildInfo{Version: Version, GitCommit: GitCommit, BuildDate: BuildDate},
+		Out:               streams.Out,
+		Err:               streams.Err,
+		EnableVersionFlag: true,
+		PersistentFlags:   output.RegisterFlags,
+		Update: basecli.UpdateOptions{
+			Repo:    releaseRepo,
+			Updater: a.updater,
+			// Shell completion must never wait for, or install, a release.
+			Exempt: basecli.Exemption{Commands: append([]string{
+				cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd,
+			}, basecli.DefaultUpdateExempt...)},
+		},
+		Commands: []*cobra.Command{
+			a.newSelectCmd(), a.newTableCmd(), a.newPlanCmd(), a.newLadderCmd(), a.newSchemaCmd(), a.newConfigCmd(),
+			a.newAuditCmd(),
+		},
+		Configure: func(root *cobra.Command) {
+			root.SetIn(streams.In)
+			root.SetOut(streams.Out)
+			root.SetErr(streams.Err)
+			root.SetVersionTemplate(versionText)
+		},
+	})
+}
