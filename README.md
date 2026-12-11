@@ -11,6 +11,18 @@ section and rule. A user rules file replaces whole top-level sections of the def
 and so on). Nothing is deep-merged, so an overridden section must be complete. The merged result is decoded strictly
 and validated, so a missing, unknown or null key is an error.
 
+## Copilot session data
+
+The audit reads GitHub Copilot's local data and never writes to it:
+
+- `~/.copilot/session-state/<id>/`: `events.jsonl` (spawn calls, archived children, usage) and `workspace.yaml`
+  (session metadata). This is the primary source.
+- `~/.copilot/session-store.db`: the session store, opened read-only. It is a fallback and may be missing, partial or
+  out of date.
+
+A child session that the coordinator's log does not show is still found when its first message names a block and it
+was created after the coordinator. Usage of a session comes from its own log, else from the store, never both.
+
 ## Development
 
 Requires Go 1.27.4 (see `mise.toml`) and [Task](https://taskfile.dev).
@@ -36,6 +48,7 @@ The files in `schemas/` are generated from the Go types and a test fails when th
 | `projects/rung/internal/schemagen/` | Schema generation |
 | `projects/rung/internal/source/claude/` | Reads Claude Code transcripts into the audit records; desktop child sessions are linked through the app's session metadata |
 | `projects/rung/internal/render/` | The markdown table and the hierarchical plan (markdown and JSON) |
+| `projects/rung/internal/source/copilot/` | Reads GitHub Copilot sessions for the audit |
 | `schemas/` | Generated JSON schemas of the request, response and config file |
 | `projects/rung/testdata/` | Test fixtures |
 | `docs/` | Documentation |
