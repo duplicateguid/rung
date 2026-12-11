@@ -87,6 +87,9 @@ type Report struct {
 	SkippedOtherCoordinator []string `json:"skipped_other_coordinator"`
 	// UnpricedModels lists model ids whose unbilled calls have no price-table rate, so add no dollars.
 	UnpricedModels []string `json:"unpriced_models"`
+	// UntieredModels lists model ids with aggregated usage records (several calls in one record) priced at the base
+	// rate, because a long-prompt tier needs each call's prompt length.
+	UntieredModels []string `json:"untiered_models"`
 	Totals         Totals   `json:"totals"`
 	// AmbiguousBlockIDs maps a spawn block id that matched several declared ids to those ids.
 	AmbiguousBlockIDs map[string][]string `json:"ambiguous_block_ids"`

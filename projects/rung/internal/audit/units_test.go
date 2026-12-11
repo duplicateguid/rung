@@ -31,23 +31,25 @@ func TestTableCost(t *testing.T) {
 	r := fxRules(t)
 	call := UsageRecord{InputTokens: fxMillion, CacheReadTokens: fxMillion / 2, OutputTokens: fxMillion / 10}
 	want := map[string]float64{
-		fxHaiku: 0.05 + 0.005 + 0.05, fxSonnet: 1.0 + 0.05 + 1.0, fxOpus: 2.0 + 0.1 + 2.0, fxFlash: 0.1 + 0.01 + 0.12,
+		// A million-token prompt is over the Haiku 5.5 long-prompt threshold: 0.50 input, 0.05 cached, 2.50 output.
+		fxHaiku: 0.25 + 0.025 + 0.25, fxSonnet: 1.0 + 0.05 + 1.0, fxOpus: 2.0 + 0.1 + 2.0, fxFlash: 0.1 + 0.01 + 0.12,
 	}
 	for id, cost := range want {
 		call.Model = id
-		if got, table, priced := callCost(r.Pricing, call); !near(got, cost) || !near(table, cost) || !priced {
-			t.Errorf("%s: %v %v %v, want %v", id, got, table, priced, cost)
+		if got := callCost(r.Pricing, call); !near(got.cost, cost) || !near(got.table, cost) || !got.priced {
+			t.Errorf("%s: %+v, want %v", id, got, cost)
 		}
 	}
-	if got := tableCost(rules.Rate{CachedInput: 0.2}, UsageRecord{InputTokens: 100, CacheReadTokens: 500}); !near(got, 100*0.2/fxMillion) {
-		t.Errorf("cache reads beyond input are capped: %v", got)
+	capped := tableCost(rules.Rate{CachedInput: 0.2}, UsageRecord{InputTokens: 100, CacheReadTokens: 500})
+	if !near(capped, 100*0.2/fxMillion) {
+		t.Errorf("cache reads beyond input are capped: %v", capped)
 	}
 	writes := UsageRecord{CacheWrite5mTokens: fxMillion, CacheWrite1hTokens: fxMillion}
 	if got := tableCost(rules.Rate{Input: 2, CacheWrite1h: 4}, writes); !near(got, 6) {
 		t.Errorf("cache writes: %v, want 6 (5m at the input rate, 1h at its own)", got)
 	}
 	for _, id := range []string{fxCode2, fxGPT} {
-		if _, _, priced := callCost(r.Pricing, UsageRecord{Model: id, InputTokens: 1}); priced {
+		if callCost(r.Pricing, UsageRecord{Model: id, InputTokens: 1}).priced {
 			t.Errorf("%s must be unpriced", id)
 		}
 	}
@@ -59,23 +61,108 @@ func TestDefaultCacheWritesAreNotInputPriced(t *testing.T) {
 		model           string
 		input, w5m, w1h float64
 	}{
-		{fxHaiku, 0.10, 0.125, 0.20},
 		{fxSonnet, 2.00, 2.50, 4.00},
 		{fxOpus, 4.00, 5.00, 8.00},
+		{"claude-opus-4-1-20250805", 15.00, 18.75, 30.00},
 	}
+	const tokens = fxMillion / 20 // under every long-prompt threshold
 	for _, tc := range cases {
-		five := UsageRecord{Model: tc.model, CacheWrite5mTokens: fxMillion}
-		hour := UsageRecord{Model: tc.model, CacheWrite1hTokens: fxMillion}
-		got5, _, _ := callCost(pricing, five)
-		got1h, _, _ := callCost(pricing, hour)
-		if !near(got5, tc.w5m) || !near(got1h, tc.w1h) || near(got5, tc.input) || near(got1h, got5) {
-			t.Errorf("%s: 5m %v, 1h %v; want %v and %v, not the input rate %v", tc.model, got5, got1h, tc.w5m,
+		five := callCost(pricing, UsageRecord{Model: tc.model, CacheWrite5mTokens: tokens}).cost * 20
+		hour := callCost(pricing, UsageRecord{Model: tc.model, CacheWrite1hTokens: tokens}).cost * 20
+		if !near(five, tc.w5m) || !near(hour, tc.w1h) || near(five, tc.input) || near(hour, five) {
+			t.Errorf("%s: 5m %v, 1h %v; want %v and %v, not the input rate %v", tc.model, five, hour, tc.w5m,
 				tc.w1h, tc.input)
 		}
 	}
 	flash := UsageRecord{Model: fxFlash, CacheWrite5mTokens: fxMillion, CacheWrite1hTokens: fxMillion}
-	if got, _, _ := callCost(pricing, flash); !near(got, 0.40) {
+	if got := callCost(pricing, flash).cost; !near(got, 0.40) {
 		t.Errorf("a row without cache-write rates prices writes at its input rate: %v, want 0.40", got)
+	}
+}
+
+func TestDefaultRatesPerModelVersion(t *testing.T) {
+	pricing := fxRules(t).Pricing
+	cases := []struct {
+		model, key string
+		input      float64
+	}{
+		{"claude-opus-5.5", "opus-5.5", 4},
+		{"claude-opus-5", "opus-5", 5},
+		{"claude-opus-5-20261001", "opus-5", 5},
+		{"claude-opus-4.8", "opus-4.8", 5},
+		{"claude-opus-4-7", "opus-4.7", 5},
+		{"claude-opus-4-6[1m]", "opus-4.6", 5},
+		{"claude-opus-4-5-20251101", "opus-4.5", 5},
+		{"claude-opus-4-1-20250805", "opus-4.1", 15},
+		{"claude-opus-4-20250514", "opus-4", 15},
+		{"claude-opus-4", "opus-4", 15},
+		{"claude-opus-4-10", "opus-5.5", 4},
+		{"claude-sonnet-5.5", "sonnet-5.5", 2},
+		{"claude-sonnet-5", "sonnet-5", 2},
+		{"claude-sonnet-4-6", "sonnet-4.6", 3},
+		{"claude-sonnet-4.5-thinking", "sonnet-4.5", 3},
+		{"claude-sonnet-4-5@20250929", "sonnet-4.5", 3},
+		{"claude-sonnet-4-20250514", "sonnet-4", 3},
+		{"claude-haiku-5.5", "haiku-5.5", 0.10},
+		{"claude-haiku-4-5-20251001", "haiku-4.5", 1},
+		{"claude-fable-5-2", "fable-5.2", 8},
+		{"claude-mythos-5.1", "mythos-5.1", 10},
+		{"claude-fable-5", "fable-5", 10},
+		{"claude-haiku-9", "haiku-5.5", 0.10},
+	}
+	for _, tc := range cases {
+		key, rate, ok := pricing.RateFor(tc.model)
+		if !ok || key != tc.key || rate.Input != tc.input {
+			t.Errorf("%s: %q %v %v, want %q at %v", tc.model, key, rate.Input, ok, tc.key, tc.input)
+		}
+	}
+	_, sonnet5, _ := pricing.RateFor("claude-sonnet-5")
+	if sonnet5.CachedInput != 0.20 {
+		t.Errorf("Sonnet 5 cache hits cost 0.20, got %v", sonnet5.CachedInput)
+	}
+}
+
+func TestLongPromptTier(t *testing.T) {
+	pricing := fxRules(t).Pricing
+	const threshold = 100_000
+	cases := []struct {
+		name string
+		call UsageRecord
+		cost float64
+	}{
+		{"at the threshold", UsageRecord{InputTokens: threshold, OutputTokens: threshold}, 0.10*0.1 + 0.50*0.1},
+		{"one token over", UsageRecord{InputTokens: threshold + 1}, (threshold + 1) * 0.50 / fxMillion},
+		{"cache reads count", UsageRecord{InputTokens: threshold + 1, CacheReadTokens: threshold},
+			(1*0.50 + threshold*0.05) / fxMillion},
+		{"cache writes count", UsageRecord{InputTokens: threshold, CacheWrite1hTokens: 1},
+			(threshold*0.50 + 1*1.00) / fxMillion},
+		{"aggregated records keep the base rate", UsageRecord{InputTokens: 3 * threshold, Calls: 3},
+			3 * threshold * 0.10 / fxMillion},
+	}
+	for _, tc := range cases {
+		tc.call.Model = fxHaiku
+		got := callCost(pricing, tc.call)
+		if !near(got.cost, tc.cost) || got.untiered != tc.call.Aggregated() {
+			t.Errorf("%s: %+v, want %v", tc.name, got, tc.cost)
+		}
+	}
+	usd := 1.0
+	billed := callCost(pricing, UsageRecord{Model: fxHaiku, Calls: 2, BilledUSD: &usd})
+	if billed.untiered || billed.cost != 1 {
+		t.Errorf("a billed aggregate needs no tier: %+v", billed)
+	}
+}
+
+func TestAggregatedUsageIsNoted(t *testing.T) {
+	f := &fakeReader{spawns: []SpawnRecord{fxChild("s1", fxB3)}}
+	f.addUsage("s1", UsageRecord{Model: fxHaiku, Effort: fxLow, InputTokens: 300_000, Calls: 3})
+	f.addUsage("s1", UsageRecord{Model: fxSonnet, Effort: fxLow, InputTokens: 300_000, Calls: 3})
+	rep := fxReport(t, f, fxDescs(t, fxPlan[2]))
+	if rep.Blocks[0].Calls != 6 || !slices.Equal(rep.UntieredModels, []string{fxHaiku}) {
+		t.Errorf("calls %d, untiered %v", rep.Blocks[0].Calls, rep.UntieredModels)
+	}
+	if !strings.Contains(rep.Markdown(), fxHaiku+": some usage records sum several calls") {
+		t.Error("the untiered note is missing")
 	}
 }
 

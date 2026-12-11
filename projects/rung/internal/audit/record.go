@@ -200,6 +200,20 @@ type UsageRecord struct {
 	BilledUSD *float64 `json:"billed_usd,omitempty"`
 	// Premium is the premium-request multiplier (Copilot); a separate unit, not dollars.
 	Premium float64 `json:"premium"`
+	// Calls is the number of model calls the record sums; 0 and 1 both mean one call. An aggregated record (more
+	// than one call) has no per-call prompt length, so a long-prompt price tier cannot be applied to it.
+	Calls int `json:"calls,omitempty"`
+}
+
+// CallCount is the number of model calls the record stands for.
+func (u UsageRecord) CallCount() int { return max(1, u.Calls) }
+
+// Aggregated reports whether the record sums several calls.
+func (u UsageRecord) Aggregated() bool { return u.Calls > 1 }
+
+// PromptTokens is the call's prompt length: every input token, cache reads and cache writes included.
+func (u UsageRecord) PromptTokens() int64 {
+	return u.InputTokens + u.CacheWrite5mTokens + u.CacheWrite1hTokens
 }
 
 // EffortRecorded reports whether the source recorded the call's effort.

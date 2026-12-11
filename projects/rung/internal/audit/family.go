@@ -70,16 +70,35 @@ func orInput(rate, input float64) float64 {
 	return rate
 }
 
-// callCost is a call's cost in dollars: its billed amount when the source recorded one, else the price-table
-// estimate. table is always the price-table estimate (0 when unpriced); priced is false only for an unbilled call
-// whose model has no price-table rate.
-func callCost(pricing rules.Pricing, u UsageRecord) (cost, table float64, priced bool) {
+// pricedCall is what one usage record costs.
+type pricedCall struct {
+	// cost is in dollars: the billed amount when the source recorded one, else the price-table estimate.
+	cost float64
+	// table is the price-table estimate (0 when unpriced).
+	table float64
+	// priced is false only for an unbilled record whose model has no price-table rate.
+	priced bool
+	// untiered is set for an unbilled aggregated record whose rate has a long-prompt tier: with no per-call prompt
+	// length, it is priced at the base rate.
+	untiered bool
+}
+
+// callCost prices one usage record. A long-prompt tier applies per call, by that call's prompt length; an
+// aggregated record gets the base rate.
+func callCost(pricing rules.Pricing, u UsageRecord) pricedCall {
 	_, rate, ok := pricing.RateFor(u.Model)
+	var out pricedCall
 	if ok {
-		table = tableCost(rate, u)
+		prompt := u.PromptTokens()
+		out.untiered = u.Aggregated() && rate.LongPrompt != nil
+		if out.untiered {
+			prompt = 0
+		}
+		out.table = tableCost(rate.ForPrompt(prompt), u)
 	}
 	if u.BilledUSD != nil {
-		return *u.BilledUSD, table, true
+		return pricedCall{cost: *u.BilledUSD, table: out.table, priced: true}
 	}
-	return table, table, ok
+	out.cost, out.priced = out.table, ok
+	return out
 }

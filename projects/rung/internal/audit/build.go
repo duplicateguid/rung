@@ -47,6 +47,7 @@ type builder struct {
 	byModel      map[Pair]*Tally
 	byRole       map[string]*Tally
 	unpriced     map[string]bool
+	untiered     map[string]bool
 }
 
 func newBuilder(in Input) *builder {
@@ -54,6 +55,7 @@ func newBuilder(in Input) *builder {
 		in: in, pricing: in.Rules.Pricing, cache: map[spawnKey]lookup{},
 		sessionOwner: map[string]spawnKey{},
 		byModel:      map[Pair]*Tally{}, byRole: map[string]*Tally{}, unpriced: map[string]bool{},
+		untiered: map[string]bool{},
 	}
 }
 
@@ -212,15 +214,18 @@ func (b *builder) noteUsage(s SpawnRecord) (lookup, error) {
 // addTotal counts usage under a role and by pair. Every costed call passes through here exactly once.
 func (b *builder) addTotal(role string, entries []UsageEntry) {
 	for _, u := range entries {
-		b.markUnpriced(u)
+		b.markModels(u)
 		tallyAt(b.byModel, u.Pair).add(u.Tally)
 		tallyAt(b.byRole, role).add(u.Tally)
 	}
 }
 
-func (b *builder) markUnpriced(u UsageEntry) {
+func (b *builder) markModels(u UsageEntry) {
 	for _, m := range u.UnpricedModels {
 		b.unpriced[m] = true
+	}
+	for _, m := range u.UntieredModels {
+		b.untiered[m] = true
 	}
 }
 
@@ -257,6 +262,7 @@ func (b *builder) build(plan spawnPlan) (*Report, error) {
 	}
 	rep.Usage = UsageSummary{CoordinatorSource: coordSource, Missing: nonNil(b.missing), Cloud: nonNil(b.cloud)}
 	rep.UnpricedModels = sortedKeys(b.unpriced)
+	rep.UntieredModels = sortedKeys(b.untiered)
 	assemble(rep)
 	return rep, nil
 }
@@ -318,7 +324,7 @@ func (b *builder) excludedSummary(spawns []SpawnRecord) (ExcludedSummary, error)
 			UsageSource: found.origin,
 		}
 		for _, u := range found.used {
-			b.markUnpriced(u)
+			b.markModels(u)
 		}
 		out.Spawns = append(out.Spawns, row)
 		out.add(row.Tally)

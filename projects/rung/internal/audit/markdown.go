@@ -351,6 +351,10 @@ func (r *Report) noteLines() []string {
 		notes = append(notes, "- "+strings.Join(parts, "; ")+": no billing data in the log and no price-table "+
 			"rate, so these calls add $0 to the cost.")
 	}
+	if len(r.UntieredModels) > 0 {
+		notes = append(notes, "- "+strings.Join(r.UntieredModels, ", ")+": some usage records sum several calls, "+
+			"so their long-prompt rate could not be applied per call; they are priced at the base rate.")
+	}
 	if slices.ContainsFunc(r.Blocks, func(e BlockEntry) bool { return e.LegacyFormat }) {
 		notes = append(notes, "- Some sessions matched on the legacy `You own block` line rather than `Block <id>`.")
 	}
