@@ -116,7 +116,17 @@ func TestRecordJSONOmitsUnset(t *testing.T) {
 		}
 	}
 	out, err = json.Marshal(UsageRecord{Source: SourceCopilot})
-	if err != nil || strings.Contains(string(out), "billed_usd") || strings.Contains(string(out), "timestamp") {
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, absent := range []string{"billed_usd", "timestamp", "speed", "inference_geo"} {
+		if strings.Contains(string(out), absent) {
+			t.Errorf("usage JSON %s carries %s", out, absent)
+		}
+	}
+	out, err = json.Marshal(UsageRecord{Source: SourceClaude, Speed: "fast", InferenceGeo: "us"})
+	if err != nil || !strings.Contains(string(out), `"speed":"fast"`) ||
+		!strings.Contains(string(out), `"inference_geo":"us"`) {
 		t.Fatalf("usage JSON = %s, %v", out, err)
 	}
 }
