@@ -40,6 +40,10 @@ jobs:
             echo "Release v${VERSION} already exists; refusing to overwrite it."
             exit 1
           fi
+          if git ls-remote --exit-code --tags origin "refs/tags/projects/rung/v${VERSION}" >/dev/null 2>&1; then
+            echo "Tag projects/rung/v${VERSION} already exists; bump version.yaml before merging."
+            exit 1
+          fi
       - name: Restore executable permission
         if: steps.version.outputs.version != ''
         run: chmod +x release/rung
@@ -55,3 +59,13 @@ jobs:
           fail_on_unmatched_files: true
           overwrite_files: false
           make_latest: true
+      # Go resolves a module in a subdirectory from tags prefixed with that directory.
+      # Creating a ref never moves an existing one.
+      - name: Tag the Go module
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/git/refs" \
+            -f "ref=refs/tags/projects/rung/v${VERSION}" -f "sha=${GITHUB_SHA}"

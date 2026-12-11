@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/duplicateguid/rung/cmd"
+	"github.com/duplicateguid/rung/projects/rung/cmd"
 )
 
 func TestMainPrintsVersion(t *testing.T) {
