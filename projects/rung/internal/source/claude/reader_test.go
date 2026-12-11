@@ -492,3 +492,23 @@ func TestCacheWritesAndMissingIDs(t *testing.T) {
 		t.Errorf("usageRecords() = %+v, want two records with 8 five-minute writes", got)
 	}
 }
+
+func TestErroredAgentThatRanIsNotFailed(t *testing.T) {
+	root := t.TempDir()
+	call := `{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Agent","input":{}}]}}` +
+		"\n" + `{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","is_error":true,` +
+		`"content":"stopped"}]},"toolUseResult":"Error: stopped"}` + "\n"
+	writeFile(t, root, call, fixtureProject, coordinatorID+transcriptExt)
+	writeFile(t, root, newerLine, fixtureProject, coordinatorID, subagentsDirName,
+		agentFilePrefix+agentOne+transcriptExt)
+	writeFile(t, root, `{"toolUseId":"t1"}`, fixtureProject, coordinatorID, subagentsDirName,
+		agentFilePrefix+agentOne+metaExt)
+	r := New(Options{ProjectsDir: root})
+	spawns, _, err := r.Spawns(audit.Coordinator{ID: coordinatorID})
+	if err != nil || len(spawns) != 1 || spawns[0].Failed || spawns[0].AgentID != agentOne {
+		t.Fatalf("Spawns() = %+v, %v; want one spawn that is not failed", spawns, err)
+	}
+	if got, _, err := r.Usage(spawns[0]); err != nil || !slices.Equal(outputs(got), []int64{2}) {
+		t.Errorf("Usage() = %v, %v", outputs(got), err)
+	}
+}
