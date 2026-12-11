@@ -37,6 +37,9 @@ type UsageEntry struct {
 	// UntieredModels lists the model ids of unbilled aggregated records priced at the base rate although the rate
 	// has a long-prompt tier.
 	UntieredModels []string `json:"untiered_models,omitempty"`
+	// UnpricedCalls lists, as "model: reason", unbilled calls whose model has a rate but whose speed or inference
+	// geo has no price in the table, so cost no dollars.
+	UnpricedCalls []string `json:"unpriced_calls,omitempty"`
 	// PassedOnly marks a pair taken from a cloud spawn's call arguments: checked against the expectation but never
 	// costed, because the spawn has no local usage.
 	PassedOnly bool `json:"passed_only,omitempty"`
@@ -63,7 +66,10 @@ func callEntry(pricing rules.Pricing, u UsageRecord) UsageEntry {
 		},
 	}
 	name := cmp.Or(u.Model, unknownModel)
-	if !priced.priced {
+	switch {
+	case priced.unpricedTerms != "":
+		entry.UnpricedCalls = []string{name + ": " + priced.unpricedTerms}
+	case !priced.priced:
 		entry.UnpricedModels = []string{name}
 	}
 	if priced.untiered {
@@ -83,12 +89,9 @@ func merge(groups ...[]UsageEntry) []UsageEntry {
 				byPair[u.Pair] = entry
 			}
 			entry.add(u.Tally)
-			for _, m := range u.UnpricedModels {
-				entry.UnpricedModels = addSorted(entry.UnpricedModels, m)
-			}
-			for _, m := range u.UntieredModels {
-				entry.UntieredModels = addSorted(entry.UntieredModels, m)
-			}
+			entry.UnpricedModels = addAllSorted(entry.UnpricedModels, u.UnpricedModels)
+			entry.UntieredModels = addAllSorted(entry.UntieredModels, u.UntieredModels)
+			entry.UnpricedCalls = addAllSorted(entry.UnpricedCalls, u.UnpricedCalls)
 		}
 	}
 	out := make([]UsageEntry, 0, len(byPair))
@@ -100,6 +103,14 @@ func merge(groups ...[]UsageEntry) []UsageEntry {
 }
 
 // addSorted inserts s into the sorted set list.
+// addAllSorted adds each of values to the sorted list once.
+func addAllSorted(list, values []string) []string {
+	for _, v := range values {
+		list = addSorted(list, v)
+	}
+	return list
+}
+
 func addSorted(list []string, s string) []string {
 	i, found := slices.BinarySearch(list, s)
 	if found {

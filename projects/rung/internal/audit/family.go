@@ -81,24 +81,39 @@ type pricedCall struct {
 	// untiered is set for an unbilled aggregated record whose rate has a long-prompt tier: with no per-call prompt
 	// length, it is priced at the base rate.
 	untiered bool
+	// unpricedTerms, set only on an unbilled record, says why the table has no price for the call's speed or
+	// inference geo although it has a rate for its model.
+	unpricedTerms string
 }
 
-// callCost prices one usage record. A long-prompt tier applies per call, by that call's prompt length; an
-// aggregated record gets the base rate.
+// callCost prices one usage record. The call's speed and inference geo pick its rate and multiplier; a long-prompt
+// tier applies per call, by that call's prompt length, and an aggregated record gets the base rate. A billed amount
+// wins over all of these.
 func callCost(pricing rules.Pricing, u UsageRecord) pricedCall {
-	_, rate, ok := pricing.RateFor(u.Model)
 	var out pricedCall
+	key, rate, ok := pricing.RateFor(u.Model)
 	if ok {
-		prompt := u.PromptTokens()
-		out.untiered = u.Aggregated() && rate.LongPrompt != nil
-		if out.untiered {
-			prompt = 0
-		}
-		out.table = tableCost(rate.ForPrompt(prompt), u)
+		out, ok = tablePrice(pricing, key, rate, u)
 	}
 	if u.BilledUSD != nil {
 		return pricedCall{cost: *u.BilledUSD, table: out.table, priced: true}
 	}
 	out.cost, out.priced = out.table, ok
 	return out
+}
+
+// tablePrice prices a call from the rate found for its model under key; ok is false when its speed or inference geo
+// has no price in the table.
+func tablePrice(pricing rules.Pricing, key string, rate rules.Rate, u UsageRecord) (out pricedCall, ok bool) {
+	call, err := pricing.ForCall(key, rate, u.Speed, u.InferenceGeo)
+	if err != nil {
+		return pricedCall{unpricedTerms: err.Error()}, false
+	}
+	prompt := u.PromptTokens()
+	out.untiered = u.Aggregated() && call.Rate.LongPrompt != nil
+	if out.untiered {
+		prompt = 0
+	}
+	out.table = tableCost(call.Rate.ForPrompt(prompt), u) * call.Multiplier
+	return out, true
 }

@@ -90,7 +90,10 @@ type Report struct {
 	// UntieredModels lists model ids with aggregated usage records (several calls in one record) priced at the base
 	// rate, because a long-prompt tier needs each call's prompt length.
 	UntieredModels []string `json:"untiered_models"`
-	Totals         Totals   `json:"totals"`
+	// UnpricedCalls lists, as "model: reason", unbilled calls whose speed or inference geo has no price in the table,
+	// so add no dollars.
+	UnpricedCalls []string `json:"unpriced_calls"`
+	Totals        Totals   `json:"totals"`
 	// AmbiguousBlockIDs maps a spawn block id that matched several declared ids to those ids.
 	AmbiguousBlockIDs map[string][]string `json:"ambiguous_block_ids"`
 	Usage             UsageSummary        `json:"usage"`

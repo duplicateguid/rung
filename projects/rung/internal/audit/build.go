@@ -48,6 +48,7 @@ type builder struct {
 	byRole       map[string]*Tally
 	unpriced     map[string]bool
 	untiered     map[string]bool
+	unpricedCall map[string]bool
 }
 
 func newBuilder(in Input) *builder {
@@ -55,7 +56,7 @@ func newBuilder(in Input) *builder {
 		in: in, pricing: in.Rules.Pricing, cache: map[spawnKey]lookup{},
 		sessionOwner: map[string]spawnKey{},
 		byModel:      map[Pair]*Tally{}, byRole: map[string]*Tally{}, unpriced: map[string]bool{},
-		untiered: map[string]bool{},
+		untiered: map[string]bool{}, unpricedCall: map[string]bool{},
 	}
 }
 
@@ -227,6 +228,9 @@ func (b *builder) markModels(u UsageEntry) {
 	for _, m := range u.UntieredModels {
 		b.untiered[m] = true
 	}
+	for _, c := range u.UnpricedCalls {
+		b.unpricedCall[c] = true
+	}
 }
 
 func tallyAt[K comparable](m map[K]*Tally, key K) *Tally {
@@ -263,6 +267,7 @@ func (b *builder) build(plan spawnPlan) (*Report, error) {
 	rep.Usage = UsageSummary{CoordinatorSource: coordSource, Missing: nonNil(b.missing), Cloud: nonNil(b.cloud)}
 	rep.UnpricedModels = sortedKeys(b.unpriced)
 	rep.UntieredModels = sortedKeys(b.untiered)
+	rep.UnpricedCalls = sortedKeys(b.unpricedCall)
 	assemble(rep)
 	return rep, nil
 }
