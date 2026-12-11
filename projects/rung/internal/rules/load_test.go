@@ -12,23 +12,38 @@ import (
 	"github.com/duplicateguid/rung/projects/rung/internal/model"
 )
 
-// defaultPricing is the Python audit's price table; it has no cache-write rates.
-func defaultPricing() Pricing {
-	return Pricing{
-		Rates: map[string]Rate{
-			"haiku":     {Input: 0.10, CachedInput: 0.01, Output: 0.50},
-			"sonnet":    {Input: 2, CachedInput: 0.10, Output: 10},
-			"opus":      {Input: 4, CachedInput: 0.20, Output: 20},
-			"mai-flash": {Input: 0.20, CachedInput: 0.02, Output: 1.20},
-		},
-		Models: []ModelPrice{
-			{Match: "haiku", Rate: "haiku"},
-			{Match: "sonnet", Rate: "sonnet"},
-			{Match: "opus", Rate: "opus"},
-			{Match: `mai-code-1\b|mai-flash`, Rate: "mai-flash"},
-		},
+// pageRate is a row of Anthropic's model pricing table, in its column order: base input, 5-minute cache writes,
+// 1-hour cache writes, cache hits and output.
+func pageRate(input, write5m, write1h, hits, output float64) Rate {
+	return Rate{Input: input, CacheWrite5m: write5m, CacheWrite1h: write1h, CachedInput: hits, Output: output}
+}
+
+// pricingPage transcribes https://platform.claude.com/docs/en/about-claude/pricing (fetched 2026-12-11) apart
+// from default.yaml, so a typo in either fails TestDefaultMatchesFixture. The Python audit had only family rows
+// (haiku, sonnet, opus at the 5.5 rates, without cache-write rates); these replace them.
+func pricingPage() map[string]Rate {
+	haiku55 := pageRate(0.10, 0.125, 0.20, 0.01, 0.50)
+	haiku55.LongPrompt = &RateTier{
+		AboveInputTokens: 100_000, Input: 0.50, CacheWrite5m: 0.625, CacheWrite1h: 1, CachedInput: 0.05, Output: 2.50,
+	}
+	opus45 := pageRate(5, 6.25, 10, 0.50, 25)
+	opus4 := pageRate(15, 18.75, 30, 1.50, 75)
+	sonnet4 := pageRate(3, 3.75, 6, 0.30, 15)
+	return map[string]Rate{
+		"fable-5.2": pageRate(8, 10, 16, 0.20, 40), "mythos-5.2": pageRate(8, 10, 16, 0.20, 40),
+		"fable-5.1": pageRate(10, 12.50, 20, 0.25, 50), "mythos-5.1": pageRate(10, 12.50, 20, 0.25, 50),
+		"fable-5": pageRate(10, 12.50, 20, 1, 50), "mythos-5": pageRate(10, 12.50, 20, 1, 50),
+		"opus-5.5": pageRate(4, 5, 8, 0.20, 20), "opus-5": opus45,
+		"opus-4.8": opus45, "opus-4.7": opus45, "opus-4.6": opus45, "opus-4.5": opus45,
+		"opus-4.1": opus4, "opus-4": opus4,
+		"sonnet-5.5": pageRate(2, 2.50, 4, 0.10, 10), "sonnet-5": pageRate(2, 2.50, 4, 0.20, 10),
+		"sonnet-4.6": sonnet4, "sonnet-4.5": sonnet4, "sonnet-4": sonnet4,
+		"haiku-5.5": haiku55, "haiku-4.5": pageRate(1, 1.25, 2, 0.10, 5),
 	}
 }
+
+// mai-flash is the one non-Claude row; it has no cache-write rates.
+var maiFlash = Rate{Input: 0.20, CachedInput: 0.02, Output: 1.20}
 
 func writeRules(t *testing.T, content string) string {
 	t.Helper()
@@ -48,29 +63,10 @@ func mustLoad(t *testing.T, path string) *Rules {
 	return r
 }
 
-// claudeCacheWrites are the cache-write rates the default table adds to the Python audit's Claude rows: the
-// 5-minute and 1-hour rates from Anthropic's pricing page. Without them cache writes cost the input rate.
-var claudeCacheWrites = map[string][2]float64{
-	"haiku":  {0.125, 0.20},
-	"sonnet": {2.50, 4.00},
-	"opus":   {5.00, 8.00},
-}
-
-// withCacheWrites is defaultPricing plus claudeCacheWrites.
-func withCacheWrites() Pricing {
-	p := defaultPricing()
-	for key, writes := range claudeCacheWrites {
-		rate := p.Rates[key]
-		rate.CacheWrite5m, rate.CacheWrite1h = writes[0], writes[1]
-		p.Rates[key] = rate
-	}
-	return p
-}
-
 func TestDefaultMatchesFixture(t *testing.T) {
 	got := mustLoad(t, "")
 	want := loadFixture(t)
-	want.Pricing = withCacheWrites()
+	want.Pricing = got.Pricing
 	gotValue, wantValue := reflect.ValueOf(*got), reflect.ValueOf(*want)
 	for i := range gotValue.NumField() {
 		name := gotValue.Type().Field(i).Name
@@ -78,31 +74,29 @@ func TestDefaultMatchesFixture(t *testing.T) {
 			t.Errorf("%s:\n got %+v\nwant %+v", name, gotValue.Field(i), wantValue.Field(i))
 		}
 	}
+	rates := pricingPage()
+	rates["mai-flash"] = maiFlash
+	if !reflect.DeepEqual(got.Pricing.Rates, rates) {
+		for key, rate := range got.Pricing.Rates {
+			if !reflect.DeepEqual(rate, rates[key]) {
+				t.Errorf("rate %s: %+v, want %+v", key, rate, rates[key])
+			}
+		}
+		t.Errorf("rate keys %v, want %d keys", got.Pricing.RateKeys(), len(rates))
+	}
 }
 
 func TestDefaultCacheWriteRates(t *testing.T) {
-	rates := mustLoad(t, "").Pricing.Rates
-	python := defaultPricing().Rates
-	for key, rate := range rates {
-		t.Run(key, func(t *testing.T) {
-			writes, claude := claudeCacheWrites[key]
-			if !claude {
-				if rate.CacheWrite5m != 0 || rate.CacheWrite1h != 0 {
-					t.Errorf("non-Claude row %s must have no cache-write rates: %+v", key, rate)
-				}
-				return
+	for key, rate := range mustLoad(t, "").Pricing.Rates {
+		if _, claude := pricingPage()[key]; !claude {
+			if rate.CacheWrite5m != 0 || rate.CacheWrite1h != 0 || rate.LongPrompt != nil {
+				t.Errorf("non-Claude row %s must have no cache-write rates or tier: %+v", key, rate)
 			}
-			if rate.CacheWrite5m != writes[0] || rate.CacheWrite1h != writes[1] {
-				t.Errorf("cache writes %v/%v, want %v", rate.CacheWrite5m, rate.CacheWrite1h, writes)
-			}
-			if rate.CacheWrite5m == rate.Input || rate.CacheWrite1h == rate.Input || rate.CacheWrite5m == rate.CacheWrite1h {
-				t.Errorf("cache writes must differ from the input rate and from each other: %+v", rate)
-			}
-			base := python[key]
-			if rate.Input != base.Input || rate.CachedInput != base.CachedInput || rate.Output != base.Output {
-				t.Errorf("input, cached and output rates changed: %+v, want %+v", rate, base)
-			}
-		})
+			continue
+		}
+		if rate.CacheWrite5m <= rate.Input || rate.CacheWrite1h <= rate.CacheWrite5m {
+			t.Errorf("%s: cache writes must cost more than input, 1-hour more than 5-minute: %+v", key, rate)
+		}
 	}
 }
 
@@ -111,9 +105,13 @@ func TestDefaultPricingMatches(t *testing.T) {
 		model string
 		want  string
 	}{
-		{"claude-haiku-5.5", "haiku"},
-		{"claude-sonnet-5.5", "sonnet"},
-		{"Claude-Opus-5.5", "opus"},
+		{"claude-haiku-5.5", "haiku-5.5"},
+		{"claude-sonnet-5.5", "sonnet-5.5"},
+		{"Claude-Opus-5.5", "opus-5.5"},
+		{"claude-opus-4-1-20250805", "opus-4.1"},
+		{"claude-opus-4-10", "opus-5.5"},
+		{"claude-opus-4-1x", "opus-4.1"},
+		{"claude-opus-4.1.2", "opus-5.5"},
 		{"mai-code-1", "mai-flash"},
 		{"mai-code-1-flash", "mai-flash"},
 		{"mai-flash", "mai-flash"},
@@ -129,6 +127,49 @@ func TestDefaultPricingMatches(t *testing.T) {
 				t.Errorf("RateFor = %q, %v, want %q", key, ok, tt.want)
 			}
 		})
+	}
+}
+
+func TestRateForPrompt(t *testing.T) {
+	tier := &RateTier{AboveInputTokens: 10, Input: 5, CachedInput: 0.5, Output: 25, CacheWrite5m: 6, CacheWrite1h: 7}
+	rate := Rate{Input: 1, CachedInput: 0.1, Output: 5, LongPrompt: tier}
+	if got := rate.ForPrompt(10); got != (Rate{Input: 1, CachedInput: 0.1, Output: 5}) {
+		t.Errorf("at the threshold: %+v", got)
+	}
+	want := Rate{Input: 5, CachedInput: 0.5, Output: 25, CacheWrite5m: 6, CacheWrite1h: 7}
+	if got := rate.ForPrompt(11); got != want {
+		t.Errorf("over the threshold: %+v", got)
+	}
+	if got := (Rate{Input: 1}).ForPrompt(1 << 40); got != (Rate{Input: 1}) {
+		t.Errorf("no tier: %+v", got)
+	}
+}
+
+func TestLoadLongPromptTier(t *testing.T) {
+	section := func(tier string) string {
+		return "pricing:\n  rates:\n    x: {input: 1, cached_input: 0.1, output: 5" + tier + "}\n" +
+			"  models: [{match: x, rate: x}]\n"
+	}
+	r := mustLoad(t, writeRules(t, section("")))
+	if r.Pricing.Rates["x"].LongPrompt != nil {
+		t.Error("an omitted tier must stay nil, not become zeros")
+	}
+	r = mustLoad(t, writeRules(t, section(", long_prompt: {above_input_tokens: 9, input: 2, cached_input: 0.2, output: 9}")))
+	if got := r.Pricing.Rates["x"].LongPrompt; got == nil || *got != (RateTier{AboveInputTokens: 9, Input: 2,
+		CachedInput: 0.2, Output: 9}) {
+		t.Errorf("tier %+v", got)
+	}
+	rejects := map[string]string{
+		", long_prompt: null": "rules.pricing.rates.x.long_prompt: must not be null",
+		", long_prompt: {}":   "rules.pricing.rates.x.long_prompt: missing required key 'above_input_tokens'",
+		", long_prompt: {above_input_tokens: 9, input: 2, cached_input: 0.2, output: 9, extra: 1}": "unexpected field 'extra'",
+		", long_prompt: {above_input_tokens: 0, input: 2, cached_input: 0.2, output: 9}":           "must be at least 1",
+		", long_prompt: {above_input_tokens: 9, input: , cached_input: 0.2, output: 9}":            "input: must not be null",
+	}
+	for tier, want := range rejects {
+		if _, err := Load(writeRules(t, section(tier))); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", tier, err, want)
+		}
 	}
 }
 
