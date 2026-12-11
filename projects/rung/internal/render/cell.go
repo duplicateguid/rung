@@ -68,6 +68,14 @@ func modelEffort(family *model.Family, effort *model.Effort) *string {
 	return model.Ptr(string(*family) + " / " + orDash(effort))
 }
 
+// fromFamily marks a family that a target mapped: " (from mai)", or "" when the response keeps the rules' family.
+func fromFamily(selected *model.Family) string {
+	if selected == nil {
+		return ""
+	}
+	return " (from " + string(*selected) + ")"
+}
+
 func prTarget(r model.Response) string {
 	if r.PRTarget == nil || *r.PRTarget == "" {
 		return noneTarget

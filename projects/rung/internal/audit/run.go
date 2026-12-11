@@ -13,11 +13,12 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/duplicateguid/rung/projects/rung/internal/env"
 	"github.com/duplicateguid/rung/projects/rung/internal/github"
 )
 
 // EnvCopilotSession is the variable GitHub Copilot sets to the running session's id.
-const EnvCopilotSession = "COPILOT_AGENT_SESSION_ID"
+const EnvCopilotSession = env.CopilotSession
 
 // ErrSessionNotFound is what a Reader wraps when it does not know a session id. fs.ErrNotExist counts as well; any
 // other error from a Reader is a failure to read, which autodetection reports instead of ignoring.
