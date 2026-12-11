@@ -89,5 +89,5 @@ func effortChanged(res result, effort model.Effort, r *rules.Rules) bool {
 		return false
 	}
 	rung := r.Ladder[res.profile]
-	return clampEffort(effort, rung.ModelFamily, r) != clampEffort(rung.Effort, rung.ModelFamily, r)
+	return ClampEffort(effort, rung.ModelFamily, r) != ClampEffort(rung.Effort, rung.ModelFamily, r)
 }

@@ -124,9 +124,9 @@ func terminal(pattern model.Pattern, rule, why string) result {
 	return result{pattern: pattern, rule: rule, why: why}
 }
 
-// clampEffort limits effort to the family's range in rules.effort_order. Validated rules name every effort and
+// ClampEffort limits effort to the family's range in rules.effort_order. Validated rules name every effort and
 // family; an effort outside effort_order, or a family without limits, leaves the effort unchanged.
-func clampEffort(effort model.Effort, family model.Family, r *rules.Rules) model.Effort {
+func ClampEffort(effort model.Effort, family model.Family, r *rules.Rules) model.Effort {
 	order := r.EffortOrder
 	at := slices.Index(order, effort)
 	if at < 0 {

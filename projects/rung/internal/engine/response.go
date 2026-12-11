@@ -26,7 +26,7 @@ func buildResponse(d model.Descriptor, res result, effort model.Effort, r *rules
 	if effort != "" {
 		chosen = effort
 	}
-	clamped := clampEffort(chosen, family, r)
+	clamped := ClampEffort(chosen, family, r)
 	resp.Profile, resp.ModelFamily, resp.Effort = model.Ptr(res.profile), model.Ptr(family), model.Ptr(clamped)
 	resp.RequiresIndependentReview = needsReview(res, d, r)
 	resp.NextOnFailure = model.Ptr(nextOnFailure(rung, effort, res, d, r))
@@ -133,7 +133,7 @@ func withReviewLoop(resp model.Response, d model.Descriptor, res result, r *rule
 // role is a profile with its ladder family and clamped ladder effort.
 func role(profile model.Profile, r *rules.Rules) model.Role {
 	rung := r.Ladder[profile]
-	return model.Role{Profile: profile, ModelFamily: rung.ModelFamily, Effort: clampEffort(rung.Effort, rung.ModelFamily, r)}
+	return model.Role{Profile: profile, ModelFamily: rung.ModelFamily, Effort: ClampEffort(rung.Effort, rung.ModelFamily, r)}
 }
 
 func loopStep(kind model.StepKind, profile model.Profile, unit model.Unit, r *rules.Rules) model.Step {

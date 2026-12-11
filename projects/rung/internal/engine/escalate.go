@@ -70,5 +70,5 @@ func stepUp(profile model.Profile, attempts int, r *rules.Rules) (model.Profile,
 
 // offLadder reports whether an effort override, clamped to the family, is one the ladder never uses.
 func offLadder(effort model.Effort, family model.Family, r *rules.Rules) bool {
-	return effort != "" && slices.Contains(r.Escalation.OffLadderEfforts, clampEffort(effort, family, r))
+	return effort != "" && slices.Contains(r.Escalation.OffLadderEfforts, ClampEffort(effort, family, r))
 }
