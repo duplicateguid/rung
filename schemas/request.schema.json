@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "UserOverride": {
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "enum": [
+            "single",
+            "decompose"
+          ]
+        },
+        "profile": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        "effort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    }
+  },
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Block id from the plan."
+    },
+    "work_kind": {
+      "type": "string",
+      "enum": [
+        "coordinate",
+        "plan",
+        "review",
+        "security_review",
+        "explore",
+        "mechanical_edit",
+        "docs",
+        "implement",
+        "test",
+        "debug"
+      ],
+      "description": "plan requires writes_code=false and no user_override.pattern=decompose."
+    },
+    "writes_code": {
+      "type": "boolean"
+    },
+    "needs_code_understanding": {
+      "type": "boolean",
+      "default": true
+    },
+    "verifier": {
+      "type": "string",
+      "enum": [
+        "none",
+        "human_read",
+        "lint_build",
+        "unit_tests",
+        "failing_test_repro",
+        "integration_tests"
+      ]
+    },
+    "spec_precision": {
+      "type": "string",
+      "enum": [
+        "exact",
+        "clear",
+        "partial",
+        "ambiguous"
+      ]
+    },
+    "novelty": {
+      "type": "string",
+      "enum": [
+        "pattern_exists",
+        "adapt_pattern",
+        "novel"
+      ]
+    },
+    "risk_domains": {
+      "items": {
+        "type": "string",
+        "enum": [
+          "security",
+          "auth",
+          "crypto",
+          "secrets",
+          "data_migration",
+          "public_api",
+          "concurrency",
+          "infra_deploy",
+          "billing"
+        ]
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "independent_seams": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "est_context_tokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "depth": {
+      "type": "integer",
+      "maximum": 1,
+      "minimum": 0
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "local_only": {
+      "type": "boolean",
+      "description": "Conservative default true: the block needs local-only resources and runs locally. Set false to allow cloud execution.",
+      "default": true
+    },
+    "integration_branch": {
+      "type": "string",
+      "description": "Branch that child-session PRs target; optional."
+    },
+    "title": {
+      "type": "string",
+      "description": "Plan-only: block title shown by the plan renderer."
+    },
+    "depends_on": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array",
+      "description": "Plan-only: ids of blocks that must finish first."
+    },
+    "parent": {
+      "type": "string",
+      "description": "Plan-only: id of the decompose block this block is a child of."
+    },
+    "branch": {
+      "type": "string",
+      "description": "Plan-only: working branch shown in a sub-coordinator section."
+    },
+    "prior_failure": {
+      "type": "string",
+      "enum": [
+        "none",
+        "validation_failed",
+        "worker_escalated_ambiguity",
+        "loop_cap_hit",
+        "review_rejected"
+      ],
+      "default": "none"
+    },
+    "user_override": {
+      "$ref": "#/$defs/UserOverride"
+    }
+  },
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "id",
+    "work_kind",
+    "writes_code",
+    "verifier",
+    "spec_precision",
+    "novelty",
+    "risk_domains",
+    "independent_seams",
+    "est_context_tokens",
+    "depth",
+    "attempt"
+  ],
+  "title": "rung selection request"
+}

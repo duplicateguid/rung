@@ -1,0 +1,389 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Coordinator": {
+      "properties": {
+        "profile": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        "model_family": {
+          "type": "string",
+          "enum": [
+            "haiku",
+            "mai",
+            "sonnet",
+            "opus"
+          ]
+        },
+        "effort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "persona": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "profile",
+        "model_family",
+        "effort",
+        "persona"
+      ]
+    },
+    "ReviewPolicy": {
+      "properties": {
+        "reviewer": {
+          "$ref": "#/$defs/Role"
+        },
+        "fix": {
+          "$ref": "#/$defs/Role"
+        },
+        "max_fix_rounds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "on_unresolved": {
+          "type": "string",
+          "enum": [
+            "single",
+            "decompose",
+            "review_loop",
+            "refine_spec",
+            "human"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "reviewer",
+        "fix",
+        "max_fix_rounds",
+        "on_unresolved"
+      ]
+    },
+    "Role": {
+      "properties": {
+        "profile": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        "model_family": {
+          "type": "string",
+          "enum": [
+            "haiku",
+            "mai",
+            "sonnet",
+            "opus"
+          ]
+        },
+        "effort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "agent": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "profile",
+        "model_family",
+        "effort"
+      ]
+    },
+    "Step": {
+      "properties": {
+        "step": {
+          "type": "string",
+          "enum": [
+            "implement",
+            "review",
+            "fix"
+          ]
+        },
+        "profile": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        "model_family": {
+          "type": "string",
+          "enum": [
+            "haiku",
+            "mai",
+            "sonnet",
+            "opus"
+          ]
+        },
+        "effort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "child_session",
+            "task_agent"
+          ]
+        },
+        "agent": {
+          "type": "string"
+        },
+        "fresh_context": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "step",
+        "profile",
+        "model_family",
+        "effort",
+        "unit"
+      ]
+    }
+  },
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "pattern": {
+      "type": "string",
+      "enum": [
+        "single",
+        "decompose",
+        "review_loop",
+        "refine_spec",
+        "human"
+      ]
+    },
+    "profile": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "model_family": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "haiku",
+            "mai",
+            "sonnet",
+            "opus"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "model_id": {
+      "type": "null",
+      "description": "Always null: the model id is resolved by the caller."
+    },
+    "effort": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "loop_cap": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "requires_independent_review": {
+      "type": "boolean"
+    },
+    "next_on_failure": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2L",
+            "P2",
+            "P3",
+            "P3b",
+            "P4M",
+            "P4",
+            "review_loop",
+            "human"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unit": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "child_session",
+            "task_agent"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "pr_target": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "execution_location": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "local",
+            "cloud"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rule": {
+      "type": "string"
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "coordinator": {
+      "$ref": "#/$defs/Coordinator"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/Step"
+      },
+      "type": "array"
+    },
+    "max_cycles": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "closing_review": {
+      "type": "boolean"
+    },
+    "on_exhausted": {
+      "type": "string",
+      "enum": [
+        "single",
+        "decompose",
+        "review_loop",
+        "refine_spec",
+        "human"
+      ]
+    },
+    "review_policy": {
+      "$ref": "#/$defs/ReviewPolicy"
+    }
+  },
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "id",
+    "pattern",
+    "profile",
+    "model_family",
+    "model_id",
+    "effort",
+    "loop_cap",
+    "requires_independent_review",
+    "next_on_failure",
+    "unit",
+    "pr_target",
+    "execution_location",
+    "rule",
+    "rationale"
+  ],
+  "title": "rung selection response"
+}
