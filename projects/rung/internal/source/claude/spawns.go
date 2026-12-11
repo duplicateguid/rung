@@ -48,18 +48,18 @@ type toolOutcome struct {
 // Spawns lists the coordinator's Agent and start_session calls in call order. Claude Code spawns are only read from
 // the coordinator's own calls, so nothing is ever skipped.
 func (r *Reader) Spawns(coord audit.Coordinator) ([]audit.SpawnRecord, []string, error) {
-	sessionID, records, err := r.session(coord.ID)
+	ids, records, err := r.session(coord.ID)
 	if err != nil {
 		return nil, nil, err
 	}
-	agents, err := r.agentMetas(sessionID)
+	agents, err := r.agentMetas(ids)
 	if err != nil {
 		return nil, nil, err
 	}
 	outcomes := toolOutcomes(records)
 	var spawns []audit.SpawnRecord
 	for _, c := range spawnCalls(records) {
-		spawn, input := newSpawn(sessionID, c.rec, c.block)
+		spawn, input := newSpawn(coord.ID, c.rec, c.block)
 		outcome, answered := outcomes[spawn.ToolCallID]
 		if c.block.Name == toolStartSession {
 			if err := r.completeChild(&spawn, input, outcome, answered); err != nil {

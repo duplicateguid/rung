@@ -50,8 +50,9 @@ func spawnsByCall(t *testing.T, r *Reader) (map[string]audit.SpawnRecord, []audi
 }
 
 func TestCoordinator(t *testing.T) {
-	want := audit.Coordinator{ID: coordinatorID, Source: audit.SourceClaude, CreatedAt: at(1), Cwd: "/work/demo"}
+	want := audit.Coordinator{Source: audit.SourceClaude, CreatedAt: at(1), Cwd: "/work/demo"}
 	for _, id := range []string{coordinatorID, coordDesktopID} {
+		want.ID = id
 		got, err := fixtureReader().Coordinator(id)
 		if err != nil || got != want {
 			t.Errorf("Coordinator(%s) = %+v, %v; want %+v", id, got, err, want)
@@ -163,11 +164,11 @@ func TestChildUsage(t *testing.T) {
 		}
 		outputs = append(outputs, u.OutputTokens)
 	}
-	// The child's first transcript, its sub-agent, then the resumed transcript without the repeated message.
-	if want := []int64{11, 12, 13}; !slices.Equal(outputs, want) {
+	// The child's first transcript, the resumed one without the repeated message, then the sub-agent.
+	if want := []int64{11, 13, 12}; !slices.Equal(outputs, want) {
 		t.Fatalf("outputs = %v, want %v", outputs, want)
 	}
-	if !got[1].Subagent || got[1].AgentID != "ddd444" || got[1].ParentToolCallID != "toolu_inner" || got[0].Subagent {
+	if !got[2].Subagent || got[2].AgentID != "ddd444" || got[2].ParentToolCallID != "toolu_inner" || got[0].Subagent {
 		t.Errorf("sub-agent fields wrong: %+v", got)
 	}
 }
@@ -222,8 +223,8 @@ func TestCoordinatorUsage(t *testing.T) {
 	}
 	own, sub := 0, map[string]int{}
 	for _, u := range got {
-		if u.SessionID != coordinatorID {
-			t.Errorf("SessionID = %q, want %q", u.SessionID, coordinatorID)
+		if u.SessionID != coordDesktopID {
+			t.Errorf("SessionID = %q, want %q", u.SessionID, coordDesktopID)
 		}
 		if u.Subagent {
 			sub[u.ParentToolCallID]++
@@ -324,6 +325,9 @@ func TestDescriptionID(t *testing.T) {
 		{"Review: the diff", "", false},
 		{"Pre-PR review of B2", "", false},
 		{"(B2) review", "", false},
+		{"B2. Defining types", "B2", true},
+		{"B3_: engine", "B3", true},
+		{"add-auth-: middleware", "add-auth", true},
 		{"", "", false},
 	}
 	for _, tt := range tests {
@@ -380,5 +384,111 @@ func TestDefaultOptions(t *testing.T) {
 	t.Setenv("HOME", "")
 	if _, err := DefaultOptions(); err == nil {
 		t.Error("DefaultOptions() without a home directory succeeded")
+	}
+}
+
+const (
+	olderID      = "44444444-4444-4444-8444-444444444444"
+	newerID      = "55555555-5555-4555-8555-555555555555"
+	otherProject = "-work-another"
+	olderLine    = `{"type":"assistant","timestamp":"2030-01-02T10:00:01Z","cwd":"/work/first",` +
+		`"message":{"id":"m1","usage":{"output_tokens":1}}}` + "\n"
+	newerLine = `{"type":"assistant","timestamp":"2030-01-02T10:00:09Z","cwd":"/work/second",` +
+		`"message":{"id":"m2","usage":{"output_tokens":2}}}` + "\n"
+)
+
+func outputs(records []audit.UsageRecord) []int64 {
+	var out []int64
+	for _, u := range records {
+		out = append(out, u.OutputTokens)
+	}
+	return out
+}
+
+func TestDesktopCoordinatorWithTwoTranscripts(t *testing.T) {
+	projects, sessions := t.TempDir(), t.TempDir()
+	spawnLine := `{"type":"assistant","timestamp":"2030-01-02T10:00:02Z","message":{"id":"m3",` +
+		`"content":[{"type":"tool_use","id":"t1","name":"Agent","input":{}}],"usage":{"output_tokens":3}}}` + "\n"
+	agentLine := `{"type":"assistant","message":{"id":"m4","usage":{"output_tokens":4}}}` + "\n"
+	writeFile(t, projects, olderLine+spawnLine, fixtureProject, olderID+transcriptExt)
+	// The newer transcript repeats the older one's spawn.
+	writeFile(t, projects, spawnLine+newerLine, fixtureProject, newerID+transcriptExt)
+	writeFile(t, projects, agentLine, fixtureProject, olderID, subagentsDirName, agentFilePrefix+agentOne+transcriptExt)
+	writeFile(t, projects, `{"toolUseId":"t1"}`, fixtureProject, olderID, subagentsDirName,
+		agentFilePrefix+agentOne+metaExt)
+	writeFile(t, sessions, `{"cliSessionId":"`+newerID+`","lastAssistantCliSessionId":"`+olderID+`"}`,
+		"a", "o", coordDesktopID+".json")
+	r := New(Options{ProjectsDir: projects, SessionsDir: sessions})
+
+	coord, err := r.Coordinator(coordDesktopID)
+	if err != nil || coord.CreatedAt != at(1) || coord.Cwd != "/work/first" {
+		t.Fatalf("Coordinator() = %+v, %v", coord, err)
+	}
+	spawns, _, err := r.Spawns(coord)
+	if err != nil || len(spawns) != 1 || spawns[0].AgentID != agentOne {
+		t.Fatalf("Spawns() = %+v, %v", spawns, err)
+	}
+	got, _, err := r.Usage(spawns[0])
+	if err != nil || !slices.Equal(outputs(got), []int64{4}) {
+		t.Errorf("Usage() = %v, %v", outputs(got), err)
+	}
+	got, _, err = r.CoordinatorUsage(coordDesktopID)
+	if want := []int64{3, 2, 1, 4}; err != nil || !slices.Equal(outputs(got), want) {
+		t.Errorf("CoordinatorUsage() = %v, %v; want %v", outputs(got), err, want)
+	}
+}
+
+func TestSessionInTwoProjects(t *testing.T) {
+	root := t.TempDir()
+	// The project sorting first holds the later records.
+	writeFile(t, root, newerLine, otherProject, coordinatorID+transcriptExt)
+	writeFile(t, root, olderLine, fixtureProject, coordinatorID+transcriptExt)
+	r := New(Options{ProjectsDir: root})
+	coord, err := r.Coordinator(coordinatorID)
+	if err != nil || coord.CreatedAt != at(1) || coord.Cwd != "/work/first" {
+		t.Errorf("Coordinator() = %+v, %v", coord, err)
+	}
+	got, _, err := r.CoordinatorUsage(coordinatorID)
+	if want := []int64{2, 1}; err != nil || !slices.Equal(outputs(got), want) {
+		t.Errorf("CoordinatorUsage() = %v, %v; want %v", outputs(got), err, want)
+	}
+}
+
+func TestWorkflowSubagents(t *testing.T) {
+	root := t.TempDir()
+	run := []string{fixtureProject, coordinatorID, subagentsDirName, workflowsDirName, "run1"}
+	writeFile(t, root, olderLine, fixtureProject, coordinatorID+transcriptExt)
+	writeFile(t, root, newerLine, append(run, agentFilePrefix+agentOne+transcriptExt)...)
+	writeFile(t, root, `{"toolUseId":"t1"}`, append(run, agentFilePrefix+agentOne+metaExt)...)
+	r := New(Options{ProjectsDir: root})
+	got, _, err := r.CoordinatorUsage(coordinatorID)
+	if err != nil || len(got) != 2 || got[1].ParentToolCallID != "t1" || got[1].AgentID != agentOne {
+		t.Errorf("CoordinatorUsage() = %+v, %v", got, err)
+	}
+	spawn := audit.SpawnRecord{Kind: audit.KindAgent, ParentSessionID: coordinatorID, AgentID: agentOne}
+	if got, _, err := r.Usage(spawn); err != nil || !slices.Equal(outputs(got), []int64{2}) {
+		t.Errorf("Usage() = %v, %v", outputs(got), err)
+	}
+}
+
+func TestChangedFieldTypesKeepTheLine(t *testing.T) {
+	line := `{"type":"assistant","cwd":7,"effort":{"level":"high"},"perTurnEffort":"low",` +
+		`"message":{"id":"m1","usage":{"output_tokens":1}}}`
+	records, err := decodeRecords(strings.NewReader(line))
+	if err != nil || len(records) != 1 || effortOf(records[0]) != "low" || rawString(records[0].Cwd) != "" {
+		t.Errorf("decodeRecords() = %+v, %v", records, err)
+	}
+}
+
+func TestCacheWritesAndMissingIDs(t *testing.T) {
+	zeroSplit := `{"type":"assistant","message":{"usage":{"output_tokens":1,"cache_creation_input_tokens":8,` +
+		`"cache_creation":{}}}}` + "\n"
+	records, err := decodeRecords(strings.NewReader(zeroSplit + zeroSplit))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := usageRecords(records, audit.UsageRecord{}, map[string]bool{})
+	if len(got) != 2 || got[0].CacheWrite5mTokens != 8 || got[0].CacheWrite1hTokens != 0 {
+		t.Errorf("usageRecords() = %+v, want two records with 8 five-minute writes", got)
 	}
 }

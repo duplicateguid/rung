@@ -12,7 +12,9 @@ var idToken = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.-]*$`)
 
 const (
 	idSeparator = ":"
-	digits      = "0123456789"
+	// idTrail is punctuation trimmed from the end of an id, as audit.ParseKickoff does.
+	idTrail = ".-_"
+	digits  = "0123456789"
 )
 
 // blockID reads the block id of a spawn: the kickoff's block line, else the id prefix of its description.
@@ -34,6 +36,7 @@ func descriptionID(description string) (string, bool) {
 		return "", false
 	}
 	token, colon := strings.CutSuffix(words[0], idSeparator)
+	token = strings.TrimRight(token, idTrail)
 	if !idToken.MatchString(token) {
 		return "", false
 	}

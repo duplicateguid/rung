@@ -12,9 +12,29 @@ type agentMeta struct {
 	agentID   string
 }
 
-// agentMetas reads a session's sub-agent metadata, keyed by the tool call that started each one.
-func (r *Reader) agentMetas(sessionID string) (map[string]agentMeta, error) {
-	paths, err := r.projectFiles(sessionID, sessionID, subagentsDirName, agentFilePrefix+anyEntry+metaExt)
+// subagentFiles lists the sessions' files named agent-<name><ext>, directly under subagents/ and under
+// subagents/workflows/<run>/. The workflow layout is unverified: no transcript with one has been sampled.
+func (r *Reader) subagentFiles(sessionIDs []string, name, ext string) ([]string, error) {
+	file := agentFilePrefix + name + ext
+	var paths []string
+	for _, sessionID := range sessionIDs {
+		for _, elem := range [][]string{
+			{sessionID, subagentsDirName, file},
+			{sessionID, subagentsDirName, workflowsDirName, anyEntry, file},
+		} {
+			found, err := r.projectFiles(sessionID, elem...)
+			if err != nil {
+				return nil, err
+			}
+			paths = append(paths, found...)
+		}
+	}
+	return paths, nil
+}
+
+// agentMetas reads the sessions' sub-agent metadata, keyed by the tool call that started each one.
+func (r *Reader) agentMetas(sessionIDs []string) (map[string]agentMeta, error) {
+	paths, err := r.subagentFiles(sessionIDs, anyEntry, metaExt)
 	if err != nil {
 		return nil, err
 	}
