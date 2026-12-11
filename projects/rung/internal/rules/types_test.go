@@ -17,14 +17,19 @@ import (
 func testPricing() Pricing {
 	return Pricing{
 		Rates: map[string]Rate{
-			"haiku":     {Input: 0.10, CachedInput: 0.01, Output: 0.50},
-			"sonnet":    {Input: 2, CachedInput: 0.10, Output: 10, CacheWrite5m: 2.5, CacheWrite1h: 4},
+			"haiku": {Input: 0.10, CachedInput: 0.01, Output: 0.50},
+			"sonnet": {Input: 2, CachedInput: 0.10, Output: 10, CacheWrite5m: 2.5, CacheWrite1h: 4,
+				Fast: &FastRate{Input: 4, CachedInput: 0.2, Output: 20}},
 			"mai-flash": {Input: 0.20, CachedInput: 0.02, Output: 1.20},
 		},
 		Models: []ModelPrice{
 			{Match: "haiku", Rate: "haiku"},
 			{Match: "sonnet", Rate: "sonnet"},
 			{Match: `mai-code-1\b|mai-flash`, Rate: "mai-flash"},
+		},
+		Modifiers: PriceModifiers{
+			StandardSpeeds: []string{"standard"}, FastSpeeds: []string{"fast"}, StandardGeos: []string{"global"},
+			Geos: []GeoPrice{{Geo: "us", Multiplier: 1.1, Rates: []string{"sonnet"}}},
 		},
 	}
 }

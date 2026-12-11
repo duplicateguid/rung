@@ -227,6 +227,25 @@ func TestValidateRejects(t *testing.T) {
 		{"tier rate negative", func(_ *testing.T, r *Rules) {
 			r.Pricing.Rates["haiku"] = Rate{LongPrompt: &RateTier{AboveInputTokens: 1, CacheWrite1h: -1}}
 		}, "rules.pricing.rates.haiku.long_prompt: rates must not be negative"},
+		{"fast rate negative", func(_ *testing.T, r *Rules) {
+			r.Pricing.Rates["haiku"] = Rate{Fast: &FastRate{CachedInput: -1}}
+		}, "rules.pricing.rates.haiku.fast: rates must not be negative"},
+		{"speed empty", func(_ *testing.T, r *Rules) { r.Pricing.Modifiers.FastSpeeds = []string{" "} },
+			"rules.pricing.modifiers.fast_speeds[0]: must not be empty"},
+		{"speed in both lists", func(_ *testing.T, r *Rules) { r.Pricing.Modifiers.FastSpeeds = []string{"standard"} },
+			`rules.pricing.modifiers.fast_speeds[0]: "standard" is listed twice`},
+		{"geo standard and surcharged", func(_ *testing.T, r *Rules) {
+			r.Pricing.Modifiers.StandardGeos = []string{"global", "us"}
+		}, `rules.pricing.modifiers.geos[0].geo: "us" is listed twice`},
+		{"geo empty", func(_ *testing.T, r *Rules) { r.Pricing.Modifiers.Geos[0].Geo = "" },
+			"rules.pricing.modifiers.geos[0].geo: must not be empty"},
+		{"geo multiplier", func(_ *testing.T, r *Rules) { r.Pricing.Modifiers.Geos[0].Multiplier = 0 },
+			"rules.pricing.modifiers.geos[0].multiplier: must be greater than 0"},
+		{"geo rate key", func(_ *testing.T, r *Rules) { r.Pricing.Modifiers.Geos[0].Rates = []string{"gpt"} },
+			`rules.pricing.modifiers.geos[0].rates[0]: "gpt" is not a key of rules.pricing.rates`},
+		{"geo rate twice", func(_ *testing.T, r *Rules) {
+			r.Pricing.Modifiers.Geos[0].Rates = []string{"sonnet", "sonnet"}
+		}, `rules.pricing.modifiers.geos[0].rates[1]: "sonnet" is listed twice`},
 		{"price regexp", func(_ *testing.T, r *Rules) { r.Pricing.Models[0].Match = "(" },
 			"rules.pricing.models[0].match: invalid regular expression"},
 		{"price rate key", func(_ *testing.T, r *Rules) { r.Pricing.Models[1].Rate = "gpt" },

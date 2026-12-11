@@ -313,16 +313,51 @@ rules:
 # cached_input is the cache hit rate; cache_write_5m and cache_write_1h are the 5-minute and 1-hour cache writes.
 # long_prompt prices a call whose prompt (every input token: uncached, cache reads and cache writes) is over
 # above_input_tokens; the page prices Claude Haiku 5.5 that way above 100,000 tokens.
+#
+# fast prices fast-mode calls; the page lists fast input and output rates for Fable 5.2, Mythos 5.2, Opus 5.5 and
+# Opus 5, applying across the full context window, with prompt caching multipliers on top. The fast cache rates
+# below are those multipliers (5m write 1.25x, 1h write 2x, cache hit at the model's own multiplier: 0.025x for
+# Fable and Mythos 5.2, 0.05x for Opus 5.5, 0.1x for Opus 5) applied to the fast input rate.
+#
+# modifiers: an empty speed or inference geo is standard pricing. The page applies a 1.1x multiplier to every token
+# category (input, output, cache writes and reads, and Haiku 5.5's long-prompt prices) for US-only inference on
+# Claude 4.6 and later models; global, the default, is standard. Earlier models reject the parameter, so a us call
+# on them is unpriced, as is any speed or geo value not listed here or fast mode on a row without a fast rate.
+# standard and global are the values Claude usage records carry for the default speed and geo.
 pricing:
   rates:
-    fable-5.2: {input: 8.00, cached_input: 0.20, cache_write_5m: 10.00, cache_write_1h: 16.00, output: 40.00}
-    mythos-5.2: {input: 8.00, cached_input: 0.20, cache_write_5m: 10.00, cache_write_1h: 16.00, output: 40.00}
+    fable-5.2:
+      input: 8.00
+      cached_input: 0.20
+      cache_write_5m: 10.00
+      cache_write_1h: 16.00
+      output: 40.00
+      fast: {input: 16.00, cached_input: 0.40, cache_write_5m: 20.00, cache_write_1h: 32.00, output: 80.00}
+    mythos-5.2:
+      input: 8.00
+      cached_input: 0.20
+      cache_write_5m: 10.00
+      cache_write_1h: 16.00
+      output: 40.00
+      fast: {input: 16.00, cached_input: 0.40, cache_write_5m: 20.00, cache_write_1h: 32.00, output: 80.00}
     fable-5.1: {input: 10.00, cached_input: 0.25, cache_write_5m: 12.50, cache_write_1h: 20.00, output: 50.00}
     mythos-5.1: {input: 10.00, cached_input: 0.25, cache_write_5m: 12.50, cache_write_1h: 20.00, output: 50.00}
     fable-5: {input: 10.00, cached_input: 1.00, cache_write_5m: 12.50, cache_write_1h: 20.00, output: 50.00}
     mythos-5: {input: 10.00, cached_input: 1.00, cache_write_5m: 12.50, cache_write_1h: 20.00, output: 50.00}
-    opus-5.5: {input: 4.00, cached_input: 0.20, cache_write_5m: 5.00, cache_write_1h: 8.00, output: 20.00}
-    opus-5: {input: 5.00, cached_input: 0.50, cache_write_5m: 6.25, cache_write_1h: 10.00, output: 25.00}
+    opus-5.5:
+      input: 4.00
+      cached_input: 0.20
+      cache_write_5m: 5.00
+      cache_write_1h: 8.00
+      output: 20.00
+      fast: {input: 8.00, cached_input: 0.40, cache_write_5m: 10.00, cache_write_1h: 16.00, output: 40.00}
+    opus-5:
+      input: 5.00
+      cached_input: 0.50
+      cache_write_5m: 6.25
+      cache_write_1h: 10.00
+      output: 25.00
+      fast: {input: 10.00, cached_input: 1.00, cache_write_5m: 12.50, cache_write_1h: 20.00, output: 50.00}
     opus-4.8: {input: 5.00, cached_input: 0.50, cache_write_5m: 6.25, cache_write_1h: 10.00, output: 25.00}
     opus-4.7: {input: 5.00, cached_input: 0.50, cache_write_5m: 6.25, cache_write_1h: 10.00, output: 25.00}
     opus-4.6: {input: 5.00, cached_input: 0.50, cache_write_5m: 6.25, cache_write_1h: 10.00, output: 25.00}
@@ -382,3 +417,12 @@ pricing:
     - {match: haiku, rate: haiku-5.5}
     # MAI Code 1.x Flash only: there are no verified mai-code-2 rates, so Code 2 stays unpriced unless billed.
     - {match: 'mai-code-1\b|mai-flash', rate: mai-flash}
+  modifiers:
+    standard_speeds: [standard]
+    fast_speeds: [fast]
+    standard_geos: [global]
+    geos:
+      - geo: us
+        multiplier: 1.1
+        rates: [fable-5.2, mythos-5.2, fable-5.1, mythos-5.1, fable-5, mythos-5, opus-5.5, opus-5,
+          opus-4.8, opus-4.7, opus-4.6, sonnet-5.5, sonnet-5, sonnet-4.6, haiku-5.5]

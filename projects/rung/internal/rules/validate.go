@@ -32,6 +32,7 @@ const (
 	msgEmpty        = "must not be empty"
 	msgNotLadderKey = "%q is not a ladder key; ladder keys: %s"
 	msgNegative     = "%d must not be negative"
+	msgListedTwice  = "%q is listed twice"
 )
 
 // Validate checks the whole config: enum values, orders that must list every effort and verifier once, ladder
@@ -76,7 +77,7 @@ func checkPermutation[T enumValue](path string, order []T) error {
 	all := zero.EnumValues()
 	for i, v := range order {
 		if slices.Index(order, v) != i {
-			return model.Invalid(model.IndexPath(path, i), "%q is listed twice", string(v))
+			return model.Invalid(model.IndexPath(path, i), msgListedTwice, string(v))
 		}
 	}
 	if len(order) != len(all) {
@@ -203,7 +204,7 @@ func (r *Rules) checkLadderOrder() error {
 	}
 	for i, p := range r.LadderOrder {
 		if slices.Index(r.LadderOrder, p) != i {
-			return model.Invalid(model.IndexPath(path, i), "%q is listed twice", string(p))
+			return model.Invalid(model.IndexPath(path, i), msgListedTwice, string(p))
 		}
 	}
 	return nil
@@ -389,8 +390,80 @@ func (r *Rules) checkPricing() error {
 			return model.Invalid(model.FieldPath(path, "match"), "invalid regular expression: %v", err)
 		}
 		if _, ok := r.Pricing.Rates[m.Rate]; !ok {
-			return model.Invalid(model.FieldPath(path, "rate"), "%q is not a key of rules.pricing.rates", m.Rate)
+			return model.Invalid(model.FieldPath(path, "rate"), msgNotRateKey, m.Rate)
 		}
+	}
+	return r.Pricing.checkModifiers(model.FieldPath(base, "modifiers"))
+}
+
+const msgNotRateKey = "%q is not a key of rules.pricing.rates"
+
+// checkModifiers requires every speed and geography value to be non-empty and listed once across its lists, every
+// multiplier to be positive and every geography's rates to be distinct rate keys.
+func (p Pricing) checkModifiers(path string) error {
+	m := p.Modifiers
+	speeds := append(listValues(model.FieldPath(path, "standard_speeds"), m.StandardSpeeds),
+		listValues(model.FieldPath(path, "fast_speeds"), m.FastSpeeds)...)
+	if err := checkDistinctValues(speeds); err != nil {
+		return err
+	}
+	geosPath := model.FieldPath(path, "geos")
+	geos := listValues(model.FieldPath(path, "standard_geos"), m.StandardGeos)
+	for i, g := range m.Geos {
+		geos = append(geos, pathValue{model.FieldPath(model.IndexPath(geosPath, i), "geo"), g.Geo})
+	}
+	if err := checkDistinctValues(geos); err != nil {
+		return err
+	}
+	for i, g := range m.Geos {
+		if err := p.checkGeo(model.IndexPath(geosPath, i), g); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (p Pricing) checkGeo(path string, g GeoPrice) error {
+	if g.Multiplier <= 0 {
+		return model.Invalid(model.FieldPath(path, "multiplier"), "must be greater than 0")
+	}
+	rates := model.FieldPath(path, "rates")
+	for i, key := range g.Rates {
+		if _, ok := p.Rates[key]; !ok {
+			return model.Invalid(model.IndexPath(rates, i), msgNotRateKey, key)
+		}
+		if slices.Index(g.Rates, key) != i {
+			return model.Invalid(model.IndexPath(rates, i), msgListedTwice, key)
+		}
+	}
+	return nil
+}
+
+// pathValue is a modifier value and the path it was read from.
+type pathValue struct {
+	path  string
+	value string
+}
+
+func listValues(path string, values []string) []pathValue {
+	out := make([]pathValue, 0, len(values))
+	for i, v := range values {
+		out = append(out, pathValue{model.IndexPath(path, i), v})
+	}
+	return out
+}
+
+// checkDistinctValues requires every value to be non-empty and to appear once.
+func checkDistinctValues(values []pathValue) error {
+	seen := map[string]bool{}
+	for _, v := range values {
+		if err := checkText(v.path, v.value); err != nil {
+			return err
+		}
+		if seen[v.value] {
+			return model.Invalid(v.path, msgListedTwice, v.value)
+		}
+		seen[v.value] = true
 	}
 	return nil
 }
@@ -398,6 +471,9 @@ func (r *Rules) checkPricing() error {
 func checkRate(path string, rate Rate) error {
 	if anyNegative(rate.Input, rate.CachedInput, rate.Output, rate.CacheWrite5m, rate.CacheWrite1h) {
 		return model.Invalid(path, msgNegativeRates)
+	}
+	if err := checkFast(path, rate.Fast); err != nil {
+		return err
 	}
 	tier := rate.LongPrompt
 	if tier == nil {
@@ -409,6 +485,13 @@ func checkRate(path string, rate Rate) error {
 	}
 	if anyNegative(tier.Input, tier.CachedInput, tier.Output, tier.CacheWrite5m, tier.CacheWrite1h) {
 		return model.Invalid(tierPath, msgNegativeRates)
+	}
+	return nil
+}
+
+func checkFast(path string, fast *FastRate) error {
+	if fast != nil && anyNegative(fast.Input, fast.CachedInput, fast.Output, fast.CacheWrite5m, fast.CacheWrite1h) {
+		return model.Invalid(model.FieldPath(path, "fast"), msgNegativeRates)
 	}
 	return nil
 }

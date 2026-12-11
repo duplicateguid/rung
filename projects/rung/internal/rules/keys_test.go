@@ -73,11 +73,32 @@ func TestDecodeRejectsMissingAndUnknownKeys(t *testing.T) {
 			d["rules"].([]any)[0].(map[string]any)["when"].(map[string]any)["none"] = []any{}
 		}, "rules.rules[0].when: unexpected field 'none'"},
 		{"unknown in pricing", func(d map[string]any) {
-			d["pricing"] = map[string]any{"rates": map[string]any{}, "models": []any{}, "currency": "EUR"}
+			d["pricing"] = map[string]any{"rates": map[string]any{}, "models": []any{}, "modifiers": noModifiers(),
+				"currency": "EUR"}
 		}, "rules.pricing: unexpected field 'currency'"},
 		{"pricing rate", func(d map[string]any) {
-			d["pricing"] = map[string]any{"rates": map[string]any{"x": map[string]any{"input": 1}}, "models": []any{}}
+			d["pricing"] = map[string]any{"rates": map[string]any{"x": map[string]any{"input": 1}}, "models": []any{},
+				"modifiers": noModifiers()}
 		}, "rules.pricing.rates.x: missing required key 'cached_input'"},
+		{"pricing without modifiers", func(d map[string]any) {
+			d["pricing"] = map[string]any{"rates": map[string]any{}, "models": []any{}}
+		}, "rules.pricing: missing required key 'modifiers'"},
+		{"modifier list null", func(d map[string]any) {
+			mods := noModifiers()
+			mods["fast_speeds"] = nil
+			d["pricing"] = map[string]any{"rates": map[string]any{}, "models": []any{}, "modifiers": mods}
+		}, "rules.pricing.modifiers.fast_speeds: must not be null"},
+		{"geo without rates", func(d map[string]any) {
+			mods := noModifiers()
+			mods["geos"] = []any{map[string]any{"geo": "us", "multiplier": 1.1}}
+			d["pricing"] = map[string]any{"rates": map[string]any{}, "models": []any{}, "modifiers": mods}
+		}, "rules.pricing.modifiers.geos[0]: missing required key 'rates'"},
+		{"fast rate unknown key", func(d map[string]any) {
+			rate := map[string]any{"input": 1, "cached_input": 0.1, "output": 5,
+				"fast": map[string]any{"input": 2, "cached_input": 0.2, "output": 10, "batch": 1}}
+			d["pricing"] = map[string]any{"rates": map[string]any{"x": rate}, "models": []any{},
+				"modifiers": noModifiers()}
+		}, "rules.pricing.rates.x.fast: unexpected field 'batch'"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -139,4 +160,9 @@ func TestValueJSONSchema(t *testing.T) {
 	if len(s.OneOf) != 4 || s.OneOf[1].Items.Type != schemaString || s.OneOf[3].Type != schemaBoolean {
 		t.Fatalf("schema = %+v", s)
 	}
+}
+
+// noModifiers is a modifiers section that lists no speed or geography value.
+func noModifiers() map[string]any {
+	return map[string]any{"standard_speeds": []any{}, "fast_speeds": []any{}, "standard_geos": []any{}, "geos": []any{}}
 }
