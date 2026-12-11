@@ -154,7 +154,8 @@ func completeAgent(spawn *audit.SpawnRecord, input spawnInput, outcome toolOutco
 	if spawn.SubagentType == "" {
 		spawn.SubagentType = meta.AgentType
 	}
-	spawn.Failed = outcome.block.IsError
+	// Failed means no agent started. One that ran and then errored is not failed: its calls still cost.
+	spawn.Failed = outcome.block.IsError && spawn.AgentID == ""
 }
 
 // completeChild adds the child session a start_session call created.
