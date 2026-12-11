@@ -13,7 +13,12 @@ import (
 	_ "modernc.org/sqlite" // pure Go SQLite driver, so the binary builds with CGO_ENABLED=0
 )
 
-const driverName = "sqlite"
+const (
+	driverName = "sqlite"
+	// dsnOptions opens the store read-only and waits for Copilot to release a lock rather than failing at once.
+	dsnOptions   = "mode=ro&_pragma=busy_timeout(5000)"
+	errOpenStore = "open session store: %w"
+)
 
 // missingSchema are the SQLite messages of a store too old or too partial to answer a query.
 var missingSchema = []string{"no such table", "no such column"}
@@ -41,13 +46,13 @@ func openStore(path string) (*sql.DB, error) {
 	}
 	abs, err := filepath.Abs(path)
 	if err != nil {
-		return nil, fmt.Errorf("open session store: %w", err)
+		return nil, fmt.Errorf(errOpenStore, err)
 	}
 	slashed := "/" + strings.TrimPrefix(filepath.ToSlash(abs), "/")
-	dsn := url.URL{Scheme: "file", Path: slashed, RawQuery: "mode=ro"}
+	dsn := url.URL{Scheme: "file", Path: slashed, RawQuery: dsnOptions}
 	db, err := sql.Open(driverName, dsn.String())
 	if err != nil {
-		return nil, fmt.Errorf("open session store: %w", err)
+		return nil, fmt.Errorf(errOpenStore, err)
 	}
 	return db, nil
 }

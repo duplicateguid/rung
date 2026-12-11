@@ -38,6 +38,14 @@ func TestCoordinator(t *testing.T) {
 			id:   coordID,
 			want: audit.Coordinator{ID: coordID, Source: audit.SourceCopilot, CreatedAt: at(0), Repository: "example/app"},
 		},
+		{
+			name:  "store with nulls filled from the workspace",
+			state: fixtureState(),
+			store: newStore(t, fixtureSQL(t, "schema.sql"),
+				"INSERT INTO sessions (id, created_at) VALUES ('coord-0000', '2026-01-15 10:00:00')"),
+			id:   coordID,
+			want: full,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -56,6 +64,16 @@ func TestStoreIsReadOnly(t *testing.T) {
 	reader := newReader(t, "", fixtureStore(t))
 	if _, err := reader.db.Exec("CREATE TABLE x (a)"); err == nil {
 		t.Fatal("the store accepted a write")
+	}
+}
+
+func TestStoreWaitsForLocks(t *testing.T) {
+	var timeout int
+	if err := newReader(t, "", fixtureStore(t)).db.QueryRow("PRAGMA busy_timeout").Scan(&timeout); err != nil {
+		t.Fatal(err)
+	}
+	if timeout != 5000 {
+		t.Errorf("busy_timeout = %d", timeout)
 	}
 }
 

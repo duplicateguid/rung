@@ -164,7 +164,8 @@ func (r *Reader) eventSpawns(coordinatorID string) ([]audit.SpawnRecord, error) 
 		if record.BlockID == "" {
 			continue
 		}
-		record.Archived = log.archived[record.SessionID]
+		// A task is archived under either its call id or its agent id; no empty id is ever recorded as archived.
+		record.Archived = log.archived[record.SessionID] || log.archived[record.AgentID]
 		spawns = append(spawns, record)
 	}
 	return spawns, nil
