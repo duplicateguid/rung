@@ -4,6 +4,13 @@ A Go CLI that selects the model and effort for a unit of delegated work, and aud
 
 rung is under construction: the binary currently only prints its version.
 
+## Rules
+
+The default rules are embedded in the binary from `projects/rung/internal/rules/default.yaml`, which explains the intent of each
+section and rule. A user rules file replaces whole top-level sections of the defaults (`rules`, `ladder`, `pricing`
+and so on). Nothing is deep-merged, so an overridden section must be complete. The merged result is decoded strictly
+and validated, so a missing, unknown or null key is an error.
+
 ## Development
 
 Requires Go 1.27.4 (see `mise.toml`) and [Task](https://taskfile.dev).
@@ -20,7 +27,7 @@ task build   # static binary at artifacts/rung
 |---|---|
 | `projects/rung/cmd/` | Command line |
 | `projects/rung/internal/model/` | Domain types: the selection request (descriptor), response and enums, with strict decoding and validation |
-| `projects/rung/internal/rules/` | The rules config types (ladder, typed rule predicates, templates, price table) and their validation |
+| `projects/rung/internal/rules/` | The rules config types (ladder, typed rule predicates, templates, price table), their validation, loading and the embedded defaults (`default.yaml`) |
 | `projects/rung/internal/engine/` | The selection engine |
 | `projects/rung/internal/audit/` | The spawn audit, with the spawn and usage records shared by the Claude Code and GitHub Copilot readers |
 | `schemas/` | Generated JSON schemas |
