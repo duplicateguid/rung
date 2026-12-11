@@ -1,7 +1,6 @@
 package claude
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -33,7 +32,11 @@ func (u usage) cacheWrites() (fiveMinute, oneHour int64) {
 	if u.CacheCreation == nil {
 		return u.CacheCreationTokens, 0
 	}
-	return u.CacheCreation.Ephemeral5m, u.CacheCreation.Ephemeral1h
+	fiveMinute, oneHour = u.CacheCreation.Ephemeral5m, u.CacheCreation.Ephemeral1h
+	if fiveMinute+oneHour == 0 {
+		return u.CacheCreationTokens, 0
+	}
+	return fiveMinute, oneHour
 }
 
 // Usage returns the model calls of one spawn: a sub-agent's transcript, or a child session's transcript with its
@@ -63,11 +66,11 @@ func (r *Reader) Usage(spawn audit.SpawnRecord) ([]audit.UsageRecord, audit.Usag
 
 // CoordinatorUsage returns the coordinator's own calls followed by its sub-agents' calls.
 func (r *Reader) CoordinatorUsage(id string) ([]audit.UsageRecord, audit.UsageOrigin, error) {
-	sessionID, records, err := r.session(id)
+	ids, records, err := r.session(id)
 	if err != nil {
 		return nil, "", err
 	}
-	out, err := r.sessionUsage(sessionID, sessionID, records, map[string]bool{})
+	out, err := r.sessionUsage(ids, id, records)
 	if err != nil {
 		return nil, "", err
 	}
@@ -84,8 +87,11 @@ func (r *Reader) agentUsage(spawn audit.SpawnRecord) ([]audit.UsageRecord, error
 	if !sessionIDPattern.MatchString(spawn.AgentID) {
 		return nil, fmt.Errorf("invalid agent id %q", spawn.AgentID)
 	}
-	paths, err := r.projectFiles(spawn.ParentSessionID, spawn.ParentSessionID, subagentsDirName,
-		agentFilePrefix+spawn.AgentID+transcriptExt)
+	ids, err := r.transcriptIDs(spawn.ParentSessionID)
+	if err != nil {
+		return nil, err
+	}
+	paths, err := r.subagentFiles(ids, spawn.AgentID, transcriptExt)
 	if err != nil {
 		return nil, err
 	}
@@ -101,35 +107,22 @@ func (r *Reader) agentUsage(spawn audit.SpawnRecord) ([]audit.UsageRecord, error
 // childUsage reads every transcript the desktop metadata names for the child. A child with no metadata or no
 // transcript has no usage.
 func (r *Reader) childUsage(childID string) ([]audit.UsageRecord, error) {
-	meta, _, err := r.desktopSession(childID)
+	ids, records, err := r.session(childID)
+	if errors.Is(err, ErrSessionNotFound) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
-	var out []audit.UsageRecord
-	seen := map[string]bool{}
-	for _, id := range meta.cliSessionIDs() {
-		_, records, err := r.session(id)
-		if errors.Is(err, ErrSessionNotFound) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		got, err := r.sessionUsage(id, childID, records, seen)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, got...)
-	}
-	return out, nil
+	return r.sessionUsage(ids, childID, records)
 }
 
-// sessionUsage reads the calls of a transcript and of its sub-agents, reporting them under reportAs.
-func (r *Reader) sessionUsage(
-	sessionID, reportAs string, records []record, seen map[string]bool,
-) ([]audit.UsageRecord, error) {
+// sessionUsage reads the calls of a session's transcripts and of their sub-agents, reporting them under reportAs.
+// Each message counts once across all of them.
+func (r *Reader) sessionUsage(ids []string, reportAs string, records []record) ([]audit.UsageRecord, error) {
+	seen := map[string]bool{}
 	out := usageRecords(records, audit.UsageRecord{SessionID: reportAs}, seen)
-	metas, err := r.agentMetas(sessionID)
+	metas, err := r.agentMetas(ids)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +130,7 @@ func (r *Reader) sessionUsage(
 	for call, meta := range metas {
 		calls[meta.agentID] = call
 	}
-	paths, err := r.projectFiles(sessionID, sessionID, subagentsDirName, agentFilePrefix+anyEntry+transcriptExt)
+	paths, err := r.subagentFiles(ids, anyEntry, transcriptExt)
 	if err != nil {
 		return nil, err
 	}
@@ -170,16 +163,19 @@ func usageRecords(records []record, template audit.UsageRecord, seen map[string]
 			key = rec.UUID
 		}
 		call := usageRecord(rec, *u, template)
-		if i, ok := position[key]; ok {
-			// A later line of the same message has its final counts; the call started at the first.
-			call.Timestamp = out[i].Timestamp
-			out[i] = call
-			continue
+		// A message with no id cannot be matched with any other, so it always counts.
+		if key != "" {
+			if i, ok := position[key]; ok {
+				// A later line of the same message has its final counts; the call started at the first.
+				call.Timestamp = out[i].Timestamp
+				out[i] = call
+				continue
+			}
+			if seen[key] {
+				continue
+			}
+			seen[key], position[key] = true, len(out)
 		}
-		if seen[key] {
-			continue
-		}
-		seen[key], position[key] = true, len(out)
 		out = append(out, call)
 	}
 	return out
@@ -200,12 +196,8 @@ func usageRecord(rec record, u usage, call audit.UsageRecord) audit.UsageRecord 
 
 // effortOf reads the effort a call ran at; empty when the transcript does not record it.
 func effortOf(rec record) string {
-	if rec.Effort != "" {
-		return rec.Effort
+	if effort := rawString(rec.Effort); effort != "" {
+		return effort
 	}
-	var effort string
-	if json.Unmarshal(rec.PerTurnEffort, &effort) != nil {
-		return ""
-	}
-	return effort
+	return rawString(rec.PerTurnEffort)
 }

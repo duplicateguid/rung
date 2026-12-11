@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"time"
 
 	"github.com/duplicateguid/rung/projects/rung/internal/audit"
 )
@@ -23,6 +24,7 @@ const (
 	desktopAppDirName = "Claude"
 	sessionsDirName   = "claude-code-sessions"
 	subagentsDirName  = "subagents"
+	workflowsDirName  = "workflows"
 	agentFilePrefix   = "agent-"
 	transcriptExt     = ".jsonl"
 	metaExt           = ".meta.json"
@@ -64,46 +66,64 @@ var _ audit.Reader = (*Reader)(nil)
 // New returns a reader over the given locations.
 func New(opts Options) *Reader { return &Reader{opts: opts} }
 
-// Coordinator looks up a session by its transcript id or its desktop id. The returned ID is the transcript id.
+// Coordinator looks up a session by its transcript id or its desktop id. The returned ID is the one given: a desktop
+// session can have more than one transcript, and only its desktop id leads to all of them.
 func (r *Reader) Coordinator(id string) (audit.Coordinator, error) {
-	sessionID, records, err := r.session(id)
+	_, records, err := r.session(id)
 	if err != nil {
 		return audit.Coordinator{}, err
 	}
-	coord := audit.Coordinator{ID: sessionID, Source: audit.SourceClaude}
+	coord := audit.Coordinator{ID: id, Source: audit.SourceClaude}
+	var cwdAt time.Time
+	// Records of several files are not in time order, so take the earliest of each.
 	for _, rec := range records {
-		if coord.CreatedAt.IsZero() {
+		if earlier(rec.Timestamp, coord.CreatedAt) {
 			coord.CreatedAt = rec.Timestamp
 		}
-		if coord.Cwd == "" {
-			coord.Cwd = rec.Cwd
-		}
-		if !coord.CreatedAt.IsZero() && coord.Cwd != "" {
-			break
+		if cwd := rawString(rec.Cwd); cwd != "" && (coord.Cwd == "" || earlier(rec.Timestamp, cwdAt)) {
+			coord.Cwd, cwdAt = cwd, rec.Timestamp
 		}
 	}
 	return coord, nil
 }
 
-// session resolves an id and reads its transcript.
-func (r *Reader) session(id string) (string, []record, error) {
-	sessionID := id
-	meta, ok, err := r.desktopSession(id)
+// earlier reports whether t is a recorded time before current, or current is not recorded.
+func earlier(t, current time.Time) bool {
+	return !t.IsZero() && (current.IsZero() || t.Before(current))
+}
+
+// transcriptIDs resolves an id to the transcript ids it stands for: those the desktop metadata names for a desktop
+// id, else the id itself.
+func (r *Reader) transcriptIDs(id string) ([]string, error) {
+	meta, _, err := r.desktopSession(id)
 	if err != nil {
-		return "", nil, err
+		return nil, err
 	}
-	if ok && meta.CLISessionID != "" {
-		sessionID = meta.CLISessionID
+	if ids := meta.cliSessionIDs(); len(ids) > 0 {
+		return ids, nil
 	}
-	paths, err := r.transcripts(sessionID)
+	return []string{id}, nil
+}
+
+// session resolves an id and reads its transcripts. It also returns the transcript ids, for their sub-agents.
+func (r *Reader) session(id string) ([]string, []record, error) {
+	ids, err := r.transcriptIDs(id)
 	if err != nil {
-		return "", nil, err
+		return nil, nil, err
+	}
+	var paths []string
+	for _, sessionID := range ids {
+		found, err := r.transcripts(sessionID)
+		if err != nil {
+			return nil, nil, err
+		}
+		paths = append(paths, found...)
 	}
 	if len(paths) == 0 {
-		return "", nil, fmt.Errorf("%w: %q", ErrSessionNotFound, id)
+		return nil, nil, fmt.Errorf("%w: %q", ErrSessionNotFound, id)
 	}
 	records, err := readTranscripts(paths)
-	return sessionID, records, err
+	return ids, records, err
 }
 
 // transcripts lists the transcript files of a session; a session moved between projects can have more than one.

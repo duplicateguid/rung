@@ -26,11 +26,12 @@ const (
 
 // record is one transcript line.
 type record struct {
-	Type          string          `json:"type"`
-	UUID          string          `json:"uuid"`
-	Timestamp     time.Time       `json:"timestamp"`
-	Cwd           string          `json:"cwd"`
-	Effort        string          `json:"effort"`
+	Type      string    `json:"type"`
+	UUID      string    `json:"uuid"`
+	Timestamp time.Time `json:"timestamp"`
+	// Cwd and the efforts are read with rawString, so a change of their type does not lose the line.
+	Cwd           json.RawMessage `json:"cwd"`
+	Effort        json.RawMessage `json:"effort"`
 	PerTurnEffort json.RawMessage `json:"perTurnEffort"`
 	Message       message         `json:"message"`
 	// ToolUseResult is an object, an array or a string, depending on the tool.
@@ -56,6 +57,15 @@ type contentBlock struct {
 	ToolUseID string          `json:"tool_use_id"`
 	Content   json.RawMessage `json:"content"`
 	IsError   bool            `json:"is_error"`
+}
+
+// rawString returns a JSON string's value; empty for anything else.
+func rawString(raw json.RawMessage) string {
+	var s string
+	if json.Unmarshal(raw, &s) != nil {
+		return ""
+	}
+	return s
 }
 
 // blocks returns the message's content blocks; none when the content is plain text.
