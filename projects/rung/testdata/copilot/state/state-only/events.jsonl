@@ -1,0 +1,2 @@
+{"type": "session.start", "data": {"startTime": "2026-01-15T10:40:00.000Z"}}
+{"type": "user.message", "timestamp": "2026-01-15T10:40:00.000Z", "data": {"content": "Block S1\ncreator_chat_session_id: coord-0000"}}

@@ -1,0 +1,2 @@
+{"type": "session.start", "data": {"startTime": "2026-01-15T10:42:00.000Z"}}
+{"type": "user.message", "timestamp": "2026-01-15T10:42:00.000Z", "data": {"content": "Just a chat\ncoord-0000"}}

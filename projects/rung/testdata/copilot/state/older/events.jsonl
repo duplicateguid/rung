@@ -1,0 +1,2 @@
+{"type": "session.start", "data": {"startTime": "2026-01-14T09:00:00.000Z"}}
+{"type": "user.message", "timestamp": "2026-01-14T09:00:00.000Z", "data": {"content": "Block S3\ncoord-0000"}}
