@@ -4,6 +4,7 @@ package cmd
 import (
 	"context"
 	"io"
+	"time"
 
 	basecli "github.com/duplicateguid/base-cli/projects/base-cli"
 	"github.com/duplicateguid/base-cli/projects/base-cli/output"
@@ -47,6 +48,10 @@ type app struct {
 	isTerminal func(io.Writer) bool
 	// lookupEnv reads the environment that resolves --target's default; the process environment when nil.
 	lookupEnv env.Lookup
+	// executable locates the running binary, which update runs to refresh installed skills; os.Executable when nil.
+	executable func() (string, error)
+	// lockWait replaces skill.LockWait when set.
+	lockWait time.Duration
 	// exit is the code of a command that ran to the end: 0, or an audit outcome's.
 	exit int
 }
@@ -74,23 +79,28 @@ func (a *app) newRoot(streams Streams) *cobra.Command {
 		Err:               streams.Err,
 		EnableVersionFlag: true,
 		PersistentFlags:   registerOutputFlags,
+		// Runs after the update check, so that a rung that has just replaced itself refreshes with its new skill.
+		Setup: basecli.Hook{Run: a.refreshOnStartup, Exempt: basecli.Exemption{Func: skipsSkillRefresh}},
 		Update: basecli.UpdateOptions{
 			Repo:    releaseRepo,
 			Updater: a.updater,
 			// Shell completion must never wait for, or install, a release.
 			Exempt: basecli.Exemption{Commands: append([]string{
 				cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd,
+				// An update runs skill refresh with the new binary, which must not start another update check.
+				commandSkill,
 			}, basecli.DefaultUpdateExempt...)},
 		},
 		Commands: []*cobra.Command{
 			a.newSelectCmd(), a.newTableCmd(), a.newPlanCmd(), a.newLadderCmd(), a.newSchemaCmd(), a.newConfigCmd(),
-			a.newAuditCmd(),
+			a.newAuditCmd(), a.newSkillCmd(),
 		},
 		Configure: func(root *cobra.Command) {
 			root.SetIn(streams.In)
 			root.SetOut(streams.Out)
 			root.SetErr(streams.Err)
 			root.SetVersionTemplate(versionText)
+			a.refreshSkillsOnUpdate(root)
 		},
 	})
 }

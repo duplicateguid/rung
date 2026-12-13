@@ -11,6 +11,8 @@
 | `rung config path` | Prints where the user config file is read from. |
 | `rung config show [--rules path]` | Prints the rules in effect, as YAML. |
 | `rung audit ...` | Audits a coordinator session's spawns. See [audit.md](audit.md) and [audit-run.md](audit-run.md). |
+| `rung skill install [--dir DIR \| --target name] [--dry-run] [--force]` | Writes the [agent skill](#skill) where an agent tool reads user skills. |
+| `rung skill show` | Prints the skill as `skill install` writes it. |
 | `rung version`, `update`, `completion`, `man`, `commands` | Version, self-update, shell completion, man page, command list. |
 
 ## Input
@@ -63,6 +65,50 @@ error: --target: unknown target "cursor"; targets: claude, copilot
 
 A mapped response carries `target` and `selected_family` (see [selection criteria](selection-criteria.md#targets)), and
 `table`, `plan` and `ladder` show a mapped family as `haiku (from mai)`, in the styled table as in markdown.
+
+## Skill
+
+The binary carries an agent skill named `rung`, which teaches an agent how to use this command line: when to ask, how
+to fill a descriptor, how to read the response, how to escalate and how to audit. `skill install` writes it as
+`SKILL.md` into `--dir`, else into the user skills directory of the [target](#targets):
+
+| Target | Directory |
+|---|---|
+| `claude` | `~/.claude/skills/rung`, or `$CLAUDE_CONFIG_DIR/skills/rung` |
+| `copilot` | `~/.copilot/skills/rung`, or `$COPILOT_HOME/skills/rung` |
+
+Without `--dir` and without a target with a directory, it is an error. `--dry-run` says what would happen
+(`would create`, `would update` or `unchanged`) and writes nothing.
+
+The installed file records the version that wrote it and a digest of its content in its frontmatter. A file without
+that record, or edited since, is not overwritten unless `--force` is given.
+
+### Keeping installed copies current
+
+The installed copies follow the binary, however it was replaced: by the daily self-update, `rung update`, `task dev`,
+`go install` or by hand. `skill install` records each directory it writes in `skills.json` beside the user config file.
+As a command starts, it compares the recorded copies with the skill the binary carries, rewrites those that another
+`rung` wrote, and prints one line per copy to standard error:
+
+```text
+refreshed /home/me/.claude/skills/rung/SKILL.md to rung 0.4.0
+```
+
+`rung update` does this at once, by running the new binary. Only recorded directories are looked at; the disk is not
+searched. A copy without the stamp of `rung` is skipped, and an edited one is left alone with a warning that is
+printed once. A copy that cannot be read or written is warned about once too, and tried again on later runs: none of
+this changes the exit code. Shell completion and `skill install` do not refresh. Set `RUNG_NO_SKILL_REFRESH=1` to turn
+it off.
+
+If `skills.json` is not valid, `skill install` fails before it writes anything; delete the file and install again.
+
+Only one `rung` changes `skills.json` and the copies at a time, by locking `skills.json.lock`. A command starting while
+another holds the lock skips its refresh without a word and never waits. `skill install` and `rung update` wait up to
+three seconds and then fail, naming the lock file; after `rung update` the new binary is installed all the same, and
+the next command refreshes. The lock belongs to the running process and ends with it, so a file left behind by one that
+was killed blocks nothing and need not be deleted.
+
+Two `rung` binaries of different versions on one machine each rewrite the copies when they run.
 
 ## Exit codes
 

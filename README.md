@@ -32,6 +32,10 @@ with that release when it comes out.
 A release binary checks for a newer release once a day and installs it, using your `gh` login. Set
 `RUNG_NO_UPDATE_CHECK=1` to turn that off, or run `rung update` to update now.
 
+The [agent skill](#use) that `rung` installed follows the binary: after an update, or any other replacement, the next
+`rung` command rewrites the installed copies and says so on standard error. Copies you edited are left alone. Set
+`RUNG_NO_SKILL_REFRESH=1` to turn that off; see [the skill](docs/commands.md#keeping-installed-copies-current).
+
 ## Use
 
 ```sh
@@ -44,6 +48,16 @@ rung plan --file blocks.json    # hierarchical plan
 rung ladder                     # each profile's model, effort and escalation
 rung audit --dry-run            # compare what was spawned with what was selected
 ```
+
+To teach an agent tool to use `rung`, install the skill that the binary carries:
+
+```sh
+rung skill install --target claude    # ~/.claude/skills/rung
+rung skill install --target copilot   # ~/.copilot/skills/rung
+```
+
+Inside Claude Code or Copilot, `--target` can be left out. A newer `rung` rewrites the installed copies; see
+[the skill](docs/commands.md#skill).
 
 See [docs/commands.md](docs/commands.md) for every command, flag and exit code, and
 [docs/worked-examples.md](docs/worked-examples.md) for descriptors and the selections `rung` makes for them.
@@ -108,6 +122,7 @@ The files in `schemas/` are generated from the Go types and a test fails when th
 | `projects/rung/internal/engine/` | The selection engine: the first matching rule, then the user override (U0), then escalation on a retry (R0), producing a response byte-identical to the Python selector's |
 | `projects/rung/internal/audit/` | The spawn audit: the spawn and usage records shared by the Claude Code and GitHub Copilot readers, and the adherence report (matching, verdicts, cost, PR-comment rounds; see [docs/audit-report.md](docs/audit-report.md)) |
 | `projects/rung/internal/schemagen/` | Schema generation |
+| `projects/rung/internal/skill/` | The embedded agent skill (`SKILL.md`), its version stamp, install directories and startup refresh |
 | `projects/rung/internal/source/claude/` | Reads Claude Code transcripts into the audit records; desktop child sessions are linked through the app's session metadata |
 | `projects/rung/internal/render/` | The markdown table and the hierarchical plan (markdown and JSON) |
 | `projects/rung/internal/source/copilot/` | Reads GitHub Copilot sessions for the audit |

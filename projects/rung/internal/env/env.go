@@ -12,6 +12,12 @@ const (
 	ClaudeCode = "CLAUDECODE"
 	// CopilotSession is set by GitHub Copilot to the running session's id.
 	CopilotSession = "COPILOT_AGENT_SESSION_ID"
+	// ClaudeConfigDir moves Claude Code's user directory, ~/.claude.
+	ClaudeConfigDir = "CLAUDE_CONFIG_DIR"
+	// CopilotHome moves GitHub Copilot's user directory, ~/.copilot.
+	CopilotHome = "COPILOT_HOME"
+	// NoSkillRefresh set to 1 stops rung from rewriting the skill copies it installed when it starts.
+	NoSkillRefresh = "RUNG_NO_SKILL_REFRESH"
 )
 
 // Lookup reads one environment variable; ok is false when it is not set.

@@ -63,7 +63,7 @@ func (a *app) newAuditCmd() *cobra.Command {
 	f.StringVar(&flags.opts.Blocks, "blocks", "", "path of the plan's blocks.json (default: the Copilot session's)")
 	f.StringVar(&flags.opts.PR, "pr", "", "pull request owner/repo#number (default: the one the session created)")
 	f.BoolVar(&flags.opts.Force, flagForce, false, "skip the readiness gate and label the comment provisional")
-	f.BoolVar(&flags.opts.DryRun, "dry-run", false, "print the comment instead of posting it")
+	f.BoolVar(&flags.opts.DryRun, flagDryRun, false, "print the comment instead of posting it")
 	f.StringVar(&flags.rules, flagRules, "", rulesUsage)
 	f.StringVar(&flags.overrides, "overrides", "", "recorded user overrides as a JSON array (U0)")
 	f.StringVar(&flags.integrationBranch, "integration-branch", "", "integration branch for blocks that name none")
