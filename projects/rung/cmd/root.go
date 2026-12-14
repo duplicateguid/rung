@@ -4,6 +4,8 @@ package cmd
 import (
 	"context"
 	"io"
+	"os"
+	"path/filepath"
 	"time"
 
 	basecli "github.com/duplicateguid/base-cli/projects/base-cli"
@@ -18,6 +20,10 @@ import (
 const (
 	programName = "rung"
 	releaseRepo = "duplicateguid/rung"
+	// configDirName and completionSuffix build the bash completion path,
+	// <home>/.config/<programName>/<programName>.completion, which must match scripts/install.sh.
+	configDirName    = ".config"
+	completionSuffix = ".completion"
 
 	// exitFailure is the code of every error: bad input, a bad config file, or a failed read or request.
 	exitFailure = audit.RunErrorExitCode
@@ -80,17 +86,8 @@ func (a *app) newRoot(streams Streams) *cobra.Command {
 		EnableVersionFlag: true,
 		PersistentFlags:   registerOutputFlags,
 		// Runs after the update check, so that a rung that has just replaced itself refreshes with its new skill.
-		Setup: basecli.Hook{Run: a.refreshOnStartup, Exempt: basecli.Exemption{Func: skipsSkillRefresh}},
-		Update: basecli.UpdateOptions{
-			Repo:    releaseRepo,
-			Updater: a.updater,
-			// Shell completion must never wait for, or install, a release.
-			Exempt: basecli.Exemption{Commands: append([]string{
-				cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd,
-				// An update runs skill refresh with the new binary, which must not start another update check.
-				commandSkill,
-			}, basecli.DefaultUpdateExempt...)},
-		},
+		Setup:  basecli.Hook{Run: a.refreshOnStartup, Exempt: basecli.Exemption{Func: skipsSkillRefresh}},
+		Update: a.updateOptions(),
 		Commands: []*cobra.Command{
 			a.newSelectCmd(), a.newTableCmd(), a.newPlanCmd(), a.newLadderCmd(), a.newSchemaCmd(), a.newConfigCmd(),
 			a.newAuditCmd(), a.newSkillCmd(),
@@ -103,6 +100,34 @@ func (a *app) newRoot(streams Streams) *cobra.Command {
 			a.refreshSkillsOnUpdate(root)
 		},
 	})
+}
+
+// updateOptions configures the self-update: the release repo, the updater, which commands skip the update check, and
+// where the bash completion is rewritten after an update.
+func (a *app) updateOptions() basecli.UpdateOptions {
+	return basecli.UpdateOptions{
+		Repo:           releaseRepo,
+		Updater:        a.updater,
+		CompletionDest: completionDest,
+		// Shell completion must never wait for, or install, a release.
+		Exempt: basecli.Exemption{Commands: append([]string{
+			cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd,
+			// An update runs skill refresh with the new binary, which must not start another update check.
+			commandSkill,
+		}, basecli.DefaultUpdateExempt...)},
+	}
+}
+
+// completionDest is the bash completion file scripts/install.sh writes and ~/.bashrc sources:
+// ~/.config/rung/rung.completion. An update rewrites it there, not at base-cli's default path. Like install.sh, and
+// unlike the config file, it ignores XDG_CONFIG_HOME. Without a home directory it is relative to the working
+// directory, as base-cli's default is.
+func completionDest() string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		home = "."
+	}
+	return filepath.Join(home, configDirName, programName, programName+completionSuffix)
 }
 
 // registerOutputFlags declares the standard output flags, rewording --fields so the help reads well once its first
