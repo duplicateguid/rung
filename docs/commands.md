@@ -10,7 +10,7 @@
 | `rung config init [--force]` | Writes the built-in rules to the user config file. |
 | `rung config path` | Prints where the user config file is read from. |
 | `rung config show [--rules path]` | Prints the rules in effect, as YAML. |
-| `rung audit ...` | Audits a coordinator session's spawns. See [audit.md](audit.md) and [audit-run.md](audit-run.md). |
+| `rung audit ...` | Audits a coordinator session's spawns. `--dry-run` prints the comment, needs no `--pr` and skips the readiness gate. See [audit.md](audit.md) and [audit-run.md](audit-run.md). |
 | `rung skill install [--dir DIR \| --target name] [--dry-run] [--force]` | Writes the [agent skill](#skill) where an agent tool reads user skills. |
 | `rung skill show` | Prints the skill as `skill install` writes it. |
 | `rung version`, `update`, `completion`, `man`, `commands` | Version, self-update, shell completion, man page, command list. |
