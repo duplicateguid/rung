@@ -30,7 +30,8 @@ It copies `rung` to `~/bin`, adds `~/bin` to `PATH` in `~/.bashrc` if it is miss
 with that release when it comes out.
 
 A release binary checks for a newer release once a day and installs it, using your `gh` login. Set
-`RUNG_NO_UPDATE_CHECK=1` to turn that off, or run `rung update` to update now.
+`RUNG_NO_UPDATE_CHECK=1` to turn that off, or run `rung update` to update now. An update also rewrites
+`~/.config/rung/rung.completion`, so the completion stays in step with the binary.
 
 The [agent skill](#use) that `rung` installed follows the binary: after an update, or any other replacement, the next
 `rung` command rewrites the installed copies and says so on standard error. Copies you edited are left alone. Set
