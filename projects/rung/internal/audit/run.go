@@ -36,7 +36,7 @@ type ReportRequest struct {
 	Coordinator Coordinator
 	// BlocksPath is the blocks.json file, known to exist.
 	BlocksPath string
-	// Scope narrows the report to one pull request; Run always sets it.
+	// Scope narrows the report to one pull request; it is nil only on a dry run without one.
 	Scope *github.PRScope
 }
 
@@ -129,11 +129,12 @@ func (r Runner) Run(ctx context.Context, opts RunOptions) (RunOutcome, error) {
 	if err != nil {
 		return "", err
 	}
-	ref, err := r.resolvePR(ctx, opts.PR, coord)
+	ref, scoped, err := r.targetPR(ctx, opts, coord)
 	if err != nil {
 		return "", err
 	}
-	if !opts.Force {
+	// A dry run posts nothing, so it has nothing to hold back.
+	if !opts.Force && !opts.DryRun {
 		reasons, err := r.GitHub.NotReadyReasons(ctx, ref)
 		if err != nil {
 			return "", err
@@ -142,7 +143,7 @@ func (r Runner) Run(ctx context.Context, opts RunOptions) (RunOutcome, error) {
 			return RunNotReady, r.printNotReady(reasons)
 		}
 	}
-	scope, err := r.GitHub.LoadPRScope(ctx, ref)
+	scope, err := r.loadScope(ctx, ref, scoped)
 	if err != nil {
 		return "", err
 	}
@@ -157,6 +158,24 @@ func (r Runner) Run(ctx context.Context, opts RunOptions) (RunOutcome, error) {
 		return RunFindings, nil
 	}
 	return RunClean, nil
+}
+
+// targetPR resolves the pull request. A dry run that names none and has none to detect goes on unscoped.
+func (r Runner) targetPR(ctx context.Context, opts RunOptions, coord Coordinator) (github.PRRef, bool, error) {
+	ref, err := r.resolvePR(ctx, opts.PR, coord)
+	// Only the bare error: one joined with failed lookups means a pull request may exist.
+	if opts.DryRun && err == errNoUniquePR {
+		return github.PRRef{}, false, nil
+	}
+	return ref, err == nil, err
+}
+
+// loadScope is the pull request's scope, or nil for an unscoped run.
+func (r Runner) loadScope(ctx context.Context, ref github.PRRef, scoped bool) (*github.PRScope, error) {
+	if !scoped {
+		return nil, nil
+	}
+	return r.GitHub.LoadPRScope(ctx, ref)
 }
 
 func (r Runner) getenv(name string) string {

@@ -127,6 +127,9 @@ func (r Runner) resolvePR(ctx context.Context, given string, coord Coordinator) 
 			matches = append(matches, ref)
 		}
 	}
+	if len(matches) != 1 && len(lookupErrs) == 0 {
+		return github.PRRef{}, errNoUniquePR
+	}
 	if len(matches) != 1 {
 		return github.PRRef{}, errors.Join(append([]error{errNoUniquePR}, lookupErrs...)...)
 	}

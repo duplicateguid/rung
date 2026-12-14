@@ -172,14 +172,45 @@ func TestRunNotReady(t *testing.T) {
 }
 
 func TestRunDryRun(t *testing.T) {
-	f := newRunFixture(t)
-	opts := f.options()
-	opts.DryRun = true
-	if _, err := f.runner.Run(context.Background(), opts); err != nil {
-		t.Fatal(err)
+	tests := []struct {
+		name   string
+		source Source
+		pr     string
+		scoped bool
+	}{
+		{"given pull request", SourceCopilot, runPRText, true},
+		{"copilot without a pull request", SourceCopilot, "", false},
+		{"claude without a pull request", SourceClaude, "", false},
 	}
-	if !strings.HasPrefix(f.out.String(), runMarker+"\n# Report") || f.gh.posted != "" {
-		t.Errorf("output %q, posted %q", f.out, f.gh.posted)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newRunFixture(t)
+			f.runner.Readers[tt.source] = runReader{source: tt.source, known: true}
+			f.gh.reasons = []string{"PR is a draft"}
+			opts := f.options()
+			opts.DryRun, opts.Source, opts.Session, opts.PR = true, tt.source, runSession, tt.pr
+			if _, err := f.runner.Run(context.Background(), opts); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.HasPrefix(f.out.String(), runMarker+"\n# Report") || f.gh.posted != "" {
+				t.Errorf("output %q, posted %q", f.out, f.gh.posted)
+			}
+			if f.gh.gated || (f.req.Scope != nil) != tt.scoped {
+				t.Errorf("gated %v, scope %+v", f.gh.gated, f.req.Scope)
+			}
+		})
+	}
+}
+
+// A failed lookup must not pass for "no pull request", which would widen the preview without saying so.
+func TestRunDryRunReportsFailedLookup(t *testing.T) {
+	f := newRunFixture(t)
+	runWrite(t, filepath.Join(f.state, runSession, "events.jsonl"), runEvents("c1", toolCreatePR, "{}", 5))
+	f.gh.fail = "lookup"
+	opts := f.options()
+	opts.DryRun, opts.PR = true, ""
+	if _, err := f.runner.Run(context.Background(), opts); !errors.Is(err, errRun) {
+		t.Fatalf("got %v, want %v", err, errRun)
 	}
 }
 

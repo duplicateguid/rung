@@ -12,19 +12,23 @@ request up to date.
 | Blocks file | `--blocks` | Copilot: `~/.copilot/session-state/<id>/files/blocks.json`. Claude Code needs `--blocks`. |
 | Pull request | `--pr owner/repo#n` | Copilot: the only open default-branch pull request the session created (`create_pull_request`, or a shell command running `gh pr create`). Claude Code needs `--pr`. |
 
+With `--dry-run`, the pull request is optional: when none is named or detected, the report is not scoped to one, so it
+can differ from the comment a run with `--pr` posts. A failed GitHub lookup during detection is still an error.
+
 ## Gate
 
 The pull request is ready when it is open and not a draft, every check passed (neutral and skipped count as passed),
 every check required by branch protection or a ruleset has reported, no review thread is unresolved and no open pull
 request targets its head branch. Otherwise the run prints `NOT_READY` with the reasons.
 
-`--force` skips the gate and labels the comment provisional.
+`--force` skips the gate and labels the comment provisional. `--dry-run` skips it without the label.
 
 ## Comment
 
 The comment carries a hidden marker naming the coordinator session, so a rerun rewrites it instead of adding
 another. It shows the summary, the comment rounds and the findings, then the full report folded away. `--dry-run`
-prints it instead of posting. A dry run still reads GitHub.
+prints it instead of posting. A dry run still needs the `gh` login, and reads GitHub to scope the report to a pull
+request.
 
 Only your own comment that starts with the marker is rewritten. A comment over GitHub's 65,536 characters leaves out
 the full report, then the comment rounds, and says so.
