@@ -12,8 +12,9 @@ request up to date.
 | Blocks file | `--blocks` | Copilot: `~/.copilot/session-state/<id>/files/blocks.json`. Claude Code needs `--blocks`. |
 | Pull request | `--pr owner/repo#n` | Copilot: the only open default-branch pull request the session created (`create_pull_request`, or a shell command running `gh pr create`). Claude Code needs `--pr`. |
 
-With `--dry-run`, the pull request is optional: when none is named or detected, the report is not scoped to one, so it
-can differ from the comment a run with `--pr` posts. A failed GitHub lookup during detection is still an error.
+With `--dry-run`, the pull request is optional: when none is named and detection finds none or several, the report is
+not scoped to one, so it can differ from the comment a run with `--pr` posts. A failed GitHub lookup during detection
+is still an error.
 
 ## Gate
 

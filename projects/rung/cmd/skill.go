@@ -70,7 +70,7 @@ func (a *app) newSkillCmd() *cobra.Command {
 }
 
 // newSkillRefreshCmd is what update runs with the binary it has just installed. Unlike the startup refresh it waits
-// for the record, and fails if it cannot have it.
+// for the record; if it still cannot have it, it warns and exits 0.
 func (a *app) newSkillRefreshCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:    commandRefresh,
