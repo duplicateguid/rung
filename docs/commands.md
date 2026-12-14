@@ -104,8 +104,8 @@ If `skills.json` is not valid, `skill install` fails before it writes anything; 
 
 Only one `rung` changes `skills.json` and the copies at a time, by locking `skills.json.lock`. A command starting while
 another holds the lock skips its refresh without a word and never waits. `skill install` and `rung update` wait up to
-three seconds and then fail, naming the lock file; after `rung update` the new binary is installed all the same, and
-the next command refreshes.
+three seconds and then name the lock file: `skill install` fails, while `rung update`, whose new binary is already
+installed, only warns and leaves the refresh to the next command.
 
 The holder releases the lock when it has finished its change, or when its process exits, however it exits; another
 `rung` never takes it over. If a `rung` hangs while holding it, kill that process. Do not delete `skills.json.lock`:

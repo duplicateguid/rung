@@ -439,20 +439,79 @@ func TestSkillInstallTimesOutOnALockedRecord(t *testing.T) {
 	}
 }
 
-func TestUpdateFailsOnALockedRecord(t *testing.T) {
+// makeUnwritable takes away the write permission of each directory until the test ends.
+func makeUnwritable(t *testing.T, dirs ...string) {
+	t.Helper()
+	if os.Geteuid() == 0 {
+		t.Skip("root can write anywhere")
+	}
+	for _, dir := range dirs {
+		if err := os.Chmod(dir, 0o500); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+	}
+}
+
+// The update has happened by the time the skills are refreshed, so a failed refresh is one warning and no error.
+func TestUpdateOnlyWarnsWhenTheRefreshFails(t *testing.T) {
+	tests := []struct {
+		name string
+		// run runs update, whose new binary leaves the copy at path behind, while something stops the refresh.
+		run  func(t *testing.T, path string, update func(replace func()) result) result
+		want string
+	}{
+		{name: "locked record", want: "another rung holds the lock: ",
+			run: func(t *testing.T, path string, update func(func()) result) (got result) {
+				whileLocked(t, func() { got = update(func() { age(t, path) }) })
+				return got
+			}},
+		// The warning about the copy has to be saved in the record, which cannot be written either.
+		{name: "unwritable skill and record directories", want: "installed skill list: ",
+			run: func(t *testing.T, path string, update func(func()) result) result {
+				return update(func() {
+					age(t, path)
+					makeUnwritable(t, filepath.Dir(path), filepath.Dir(skillRegistry(0).Path))
+				})
+			}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			home := sandbox(t)
+			path := installSkills(t, home, filepath.Join(home, "custom"))[1]
+			t.Setenv(asCLI, "1")
+			self, err := os.Executable()
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := tt.run(t, path, func(replace func()) result {
+				return runApp(updateApp(self, nil, replace), "", "update")
+			})
+			assertOneRefreshWarning(t, got, tt.want)
+			assertContent(t, path, string(skill.Render(oldSkillVersion)))
+		})
+	}
+}
+
+func TestUpdateOnlyWarnsWhenTheInstalledBinaryFails(t *testing.T) {
 	home := sandbox(t)
-	path := installSkills(t, home)[0]
-	t.Setenv(asCLI, "1")
-	self, err := os.Executable()
-	if err != nil {
+	installSkills(t, home)
+	broken := writeTemp(t, "rung", "#!/bin/sh\nexit 1\n")
+	if err := os.Chmod(broken, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	whileLocked(t, func() {
-		got := runApp(updateApp(self, nil, func() { age(t, path) }), "", "update")
-		assertResult(t, got, 2, "another rung holds the lock: "+skillRegistry(0).Path+".lock",
-			"the update is installed, but the skills were not refreshed")
-	})
-	assertContent(t, path, string(skill.Render(oldSkillVersion)))
+	got := runApp(updateApp(broken, nil, func() {}), "", "update")
+	assertOneRefreshWarning(t, got, "exit status 1")
+}
+
+// assertOneRefreshWarning checks that the command succeeded and warned once, with reason, that it did not refresh.
+func assertOneRefreshWarning(t *testing.T, got result, reason string) {
+	t.Helper()
+	const warning = "warning: installed skills not refreshed: "
+	assertResult(t, got, 0, warning, reason)
+	if n := strings.Count(got.errOut, warning); n != 1 || strings.Contains(got.errOut, "error:") {
+		t.Errorf("stderr = %q, want one warning and no error", got.errOut)
+	}
 }
 
 type failingUpdater struct{ fakeUpdater }
