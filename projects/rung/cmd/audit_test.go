@@ -113,6 +113,34 @@ func TestAuditCopilot(t *testing.T) {
 	}
 }
 
+func TestAuditPullRequestRequirement(t *testing.T) {
+	sessions(t)
+	blocks := writeTemp(t, "blocks.json", "[]")
+	tests := []struct {
+		name   string
+		args   []string
+		code   int
+		out    string
+		errOut string
+	}{
+		{
+			name: "dry run needs none", args: []string{"--dry-run"}, code: 1,
+			out: "<!-- model-selection-audit:" + claudeCoordinator + " -->",
+		},
+		{name: "posting needs one", code: 2, errOut: "pass --pr"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gh := &fakeGitHub{reasons: []string{"PR is a draft"}}
+			got := runAudit(gh, append([]string{"--session", claudeCoordinator, "--blocks", blocks}, tt.args...)...)
+			assertResult(t, got, tt.code, tt.errOut)
+			if !strings.Contains(got.out, tt.out) || len(gh.posted) != 0 {
+				t.Errorf("stdout = %q, posted %d", got.out, len(gh.posted))
+			}
+		})
+	}
+}
+
 func TestAuditLabelsTheCoordinatorWithItsTitle(t *testing.T) {
 	sessions(t)
 	got := runAudit(&fakeGitHub{}, "--session", copilotCoordinator, "--source", "copilot",

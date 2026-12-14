@@ -19,7 +19,7 @@ Three pages cover it:
 | --- | --- |
 | The **plan**: a `blocks.json`, the array of descriptors the coordinator selected from | `--blocks`; for Copilot, `~/.copilot/session-state/<id>/files/blocks.json` |
 | The **coordinator session** and what it spawned | `--session`, or `COPILOT_AGENT_SESSION_ID` for Copilot; `--source auto`, `claude` or `copilot` |
-| The **pull request** that closes the work | `--pr owner/repo#n`; for Copilot, the only open default-branch pull request the session created |
+| The **pull request** that closes the work | `--pr owner/repo#n`; for Copilot, the only open default-branch pull request the session created. Optional with `--dry-run` |
 | The **rules** | The user config or `--rules`; the audit re-runs the selector on every descriptor, maps its families by the target named after the session's source (`claude` or `copilot`), and prices calls with `pricing` |
 | Recorded **overrides** (optional) | `--overrides`, a JSON array of `{id, model_family, effort?, reason}` |
 
@@ -56,7 +56,8 @@ included: a child archived after it finished is still a spawn, and is still pric
 request is green and its comments are addressed, so an earlier audit would be provisional by construction. The audit
 checks that the pull request is done, and prints `NOT_READY` (exit 10, nothing posted) otherwise. `--force` skips the
 check and labels the comment provisional. The [gate](audit-run.md#gate) is mechanical: open and not a draft, checks
-passed, no unresolved review thread, and no open pull request targeting its head branch.
+passed, no unresolved review thread, and no open pull request targeting its head branch. `--dry-run` skips the check too,
+because it posts nothing.
 
 A coordinator that owns several pull requests is audited once per pull request, with `--pr`: each run gates that pull
 request only, keeps only the blocks whose merged pull request names them plus the review-fix blocks that address it,
@@ -121,7 +122,7 @@ passed pair is still checked against the expected pairs. See [the cost model](au
 
 | Flag | Effect |
 | --- | --- |
-| `--dry-run` | Print the comment instead of posting it. It still reads GitHub. |
+| `--dry-run` | Print the comment instead of posting it. Needs no `--pr` and skips the readiness gate. |
 | `--force` | Skip the readiness gate; the comment is labelled provisional. |
 | `--pr` | Name the pull request instead of detecting it. |
 | `--session`, `--source`, `--blocks` | Name the coordinator session, its source and the plan. |
@@ -146,7 +147,7 @@ rung audit --help
   FLAGS
 
     --blocks              Blocks.json of the plan (default: the Copilot session's)
-    --dry-run             Print the comment instead of posting it
+    --dry-run             Print the comment instead of posting it; needs no --pr and skips the readiness gate
     --fields              Comma-Separated fields to show, in order; applies to both table and JSON output
     --force               Skip the readiness gate and label the comment provisional
     -h --help             Help for audit

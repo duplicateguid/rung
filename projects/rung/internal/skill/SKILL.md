@@ -165,7 +165,8 @@ rung audit --dry-run --source claude --session SESSION_ID --blocks blocks.json -
 
 - `--blocks` is the array of descriptors the plan selected from.
 - Spawns are matched to blocks by the first line of the kickoff prompt, `Block <id>`.
-- A Claude Code session needs `--session`, `--blocks` and `--pr`. A Copilot session can detect them.
+- A Claude Code session needs `--session`, `--blocks` and, to post, `--pr`. A Copilot session can detect them.
+- `--dry-run` needs no `--pr`; without one the report is not scoped to a pull request.
 - A deliberate deviation is recorded in `--overrides`: a JSON array of `{id, model_family, effort, reason}`.
-- The pull request must be ready (not a draft, checks passed, threads resolved); `--force` skips that check.
+- The pull request must be ready (not a draft, checks passed, threads resolved) before posting; `--force` skips that check.
 - Exit codes: `0` clean, `1` findings, `2` error, `10` pull request not ready.
