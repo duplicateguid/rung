@@ -77,8 +77,17 @@ func (a *app) newSkillRefreshCmd() *cobra.Command {
 		Short:  "Rewrite the installed skill copies that are out of date",
 		Args:   cobra.NoArgs,
 		Hidden: true,
-		RunE:   func(cmd *cobra.Command, _ []string) error { return a.refreshSkills(cmd, a.skillLockWait()) },
+		RunE:   a.runSkillRefresh,
 	}
+}
+
+// runSkillRefresh is skill refresh, which update runs once the new binary is installed. A later command refreshes
+// whatever is left behind, so a failure here is only a warning.
+func (a *app) runSkillRefresh(cmd *cobra.Command, _ []string) error {
+	if err := a.refreshSkills(cmd, a.skillLockWait()); err != nil {
+		warn(cmd, notRefreshed, err)
+	}
+	return nil
 }
 
 func newSkillShowCmd() *cobra.Command {
@@ -255,18 +264,19 @@ func (a *app) refreshSkillsOnUpdate(root *cobra.Command) {
 			if err := update(cmd, args); err != nil {
 				return err
 			}
-			return a.refreshWithInstalled(cmd)
+			a.refreshWithInstalled(cmd)
+			return nil
 		}
 	}
 }
 
 // refreshWithInstalled runs the binary now on disk, which after an update is the new one; this process still holds
-// the old skill. A binary that cannot be run is only a warning, since the next command refreshes anyway; one that
-// runs and reports that it could not refresh fails the command.
-func (a *app) refreshWithInstalled(cmd *cobra.Command) error {
+// the old skill. The update is done by then and the next command refreshes anyway, so a failure here is only a
+// warning.
+func (a *app) refreshWithInstalled(cmd *cobra.Command) {
 	// An unreadable record was already reported as this command started.
 	if empty, err := skillRegistry(0).Empty(); empty || err != nil {
-		return nil
+		return
 	}
 	executable := a.executable
 	if executable == nil {
@@ -275,19 +285,13 @@ func (a *app) refreshWithInstalled(cmd *cobra.Command) error {
 	path, err := executable()
 	if err != nil {
 		warn(cmd, notRefreshed, err)
-		return nil
+		return
 	}
 	refresh := exec.CommandContext(cmd.Context(), path, commandSkill, commandRefresh)
 	refresh.Stdout, refresh.Stderr = cmd.OutOrStdout(), cmd.ErrOrStderr()
-	err = refresh.Run()
-	var failed *exec.ExitError
-	if errors.As(err, &failed) {
-		return fmt.Errorf("the update is installed, but the skills were not refreshed: %w", err)
-	}
-	if err != nil {
+	if err := refresh.Run(); err != nil {
 		warn(cmd, notRefreshed, err)
 	}
-	return nil
 }
 
 func warn(cmd *cobra.Command, format string, args ...any) {
