@@ -93,6 +93,7 @@ func refsCreatedBy(line []byte, creating map[string]bool) []github.PRRef {
 	return refs
 }
 
+// errNoUniquePR reports that detection found none or several candidate pull requests.
 var errNoUniquePR = errors.New("could not uniquely identify the integration -> default-branch PR this coordinator " +
 	"created; pass --pr owner/repo#number")
 

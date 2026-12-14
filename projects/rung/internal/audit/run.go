@@ -160,7 +160,7 @@ func (r Runner) Run(ctx context.Context, opts RunOptions) (RunOutcome, error) {
 	return RunClean, nil
 }
 
-// targetPR resolves the pull request. A dry run that names none and has none to detect goes on unscoped.
+// targetPR resolves the pull request. A dry run that names none, and detects none or several, goes on unscoped.
 func (r Runner) targetPR(ctx context.Context, opts RunOptions, coord Coordinator) (github.PRRef, bool, error) {
 	ref, err := r.resolvePR(ctx, opts.PR, coord)
 	// Only the bare error: one joined with failed lookups means a pull request may exist.
