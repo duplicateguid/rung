@@ -34,14 +34,20 @@ jobs:
       contents: read
 
   test:
-    name: Test and build
-    uses: ./.github/workflows/test_build.yaml
+    name: Test
+    uses: ./.github/workflows/test.yaml
+    permissions:
+      contents: read
+
+  build:
+    name: Build
+    uses: ./.github/workflows/build.yaml
     permissions:
       contents: read
 
   publish_release:
     name: Publish release
-    needs: test
+    needs: [test, build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/publish_release.yaml
     permissions:

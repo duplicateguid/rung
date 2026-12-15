@@ -1,0 +1,2 @@
+# The same bytes on every system: the binary embeds text files, and builds read version.yaml.
+* text=auto eol=lf

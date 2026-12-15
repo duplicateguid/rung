@@ -4,7 +4,7 @@ on:
 
 jobs:
   test:
-    name: Test and build
+    name: Test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -25,15 +25,3 @@ jobs:
           version: 3.54.0
       - name: Run formatting, vet, race tests, and coverage gate
         run: task test
-      - name: Build executable
-        run: task build
-      - name: Smoke-test executable
-        run: |
-          version="$(awk '$1 == "version:" {print $2}' version.yaml 2>/dev/null || echo dev)"
-          test "$(artifacts/rung --version)" = "rung ${version}"
-      - name: Upload tested executable
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: rung
-          path: artifacts/rung
-          if-no-files-found: error
