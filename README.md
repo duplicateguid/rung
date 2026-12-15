@@ -9,12 +9,40 @@ A Go CLI that selects the model and effort for a unit of delegated work, and aud
 
 ## Install
 
-Releases carry a Linux amd64 binary only, so the download and self-update are for Linux amd64:
+Each release has one standalone binary per platform:
+
+| Platform | Release file |
+|---|---|
+| Linux x64, any distribution | `rung` |
+| macOS, Apple silicon | `rung-darwin-arm64` |
+| macOS, Intel | `rung-darwin-amd64` |
+| Windows x64 | `rung.exe` |
+
+Download the one for your platform with [`gh`](https://cli.github.com) into a directory on your `PATH`, under the name
+`rung` (`rung.exe` on Windows).
+
+Linux:
 
 ```sh
 gh release download --repo duplicateguid/rung --pattern rung --dir ~/.local/bin
 chmod +x ~/.local/bin/rung
 ```
+
+macOS (on an Intel Mac, use `rung-darwin-amd64`):
+
+```sh
+mkdir -p ~/.local/bin
+gh release download --repo duplicateguid/rung --pattern rung-darwin-arm64 --output ~/.local/bin/rung
+chmod +x ~/.local/bin/rung
+```
+
+Windows (PowerShell):
+
+```powershell
+gh release download --repo duplicateguid/rung --pattern rung.exe --dir "$HOME\bin"
+```
+
+The binaries are not signed, so macOS and Windows may block or warn about one downloaded with a browser.
 
 Or build it with Go (such a build reports `dev` and does not update itself):
 
@@ -22,8 +50,8 @@ Or build it with Go (such a build reports `dev` and does not update itself):
 go install github.com/duplicateguid/rung/projects/rung@latest
 ```
 
-To build from a checkout and install it, run `task dev` (or `task install` to install the binary `task build` made).
-It copies `rung` to `~/bin`, adds `~/bin` to `PATH` in `~/.bashrc` if it is missing, writes bash completion to
+To build from a checkout and install it on Linux, run `task dev` (or `task install` to install the binary `task build`
+made). It copies `rung` to `~/bin`, adds `~/bin` to `PATH` in `~/.bashrc` if it is missing, writes bash completion to
 `~/.config/rung/rung.completion` and sources it from `~/.bashrc`. Running it again changes nothing in `~/.bashrc`. A
 `rung` found elsewhere on `PATH` is reported, never removed. The build reports the version in `version.yaml` with a
 `-dev-<commit>` suffix, which sorts below the release of that version, so `rung update` and the daily check replace it
@@ -138,5 +166,6 @@ The files in `schemas/` are generated from the Go types and a test fails when th
 `version.yaml` holds the version that builds report and releases publish.
 
 Every pull request into `main`, other than a docs-only one, raises the version in `version.yaml`. A push to `main` publishes that version as a GitHub release
-with the Linux binary attached. It also tags the commit
-`projects/rung/vX.Y.Z`, the tag Go uses to resolve the module's version.
+with a binary for each [platform](#install). CI builds and smoke-tests each binary on its own system, in parallel, and
+publishes only when all of them and the tests pass. It also tags the commit `projects/rung/vX.Y.Z`, the tag Go uses to
+resolve the module's version.
