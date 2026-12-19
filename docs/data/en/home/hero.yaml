@@ -8,7 +8,7 @@ description: Describe a block of work, and `rung select` answers with a profile,
 
 btn_primary:
   label: Get started
-  url: /docs/getting-started/
+  url: docs/getting-started/
 
 btn_secondary:
   label: GitHub
