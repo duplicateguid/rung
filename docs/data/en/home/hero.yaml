@@ -1,0 +1,15 @@
+badge: Go CLI · Model selection · Audit
+
+svg: hero.svg
+
+title: Pick the model and effort <br/> for every unit of delegated work
+
+description: Describe a block of work, and `rung select` answers with a profile, a pattern and the reason. Then `rung audit` checks what was actually spawned.
+
+btn_primary:
+  label: Get started
+  url: docs/getting-started/
+
+btn_secondary:
+  label: GitHub
+  url: https://github.com/duplicateguid/rung

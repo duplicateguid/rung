@@ -1,0 +1,32 @@
+header:
+  title: Where to go next
+  description: Install rung, learn how it selects, and change the rules to fit your work.
+
+items:
+  - icon: build/terminal
+    title: Commands
+    description: Every command, flag and exit code.
+    link:
+      label: Read
+      url: docs/commands/
+
+  - icon: menu_book
+    title: Selection criteria
+    description: The ladder, the ordered rules, overrides, escalation and review.
+    link:
+      label: Read
+      url: docs/selection-criteria/
+
+  - icon: science
+    title: Worked examples
+    description: Descriptors in, selections out.
+    link:
+      label: Read
+      url: docs/worked-examples/
+
+  - icon: build/web
+    title: Changing the rules
+    description: Write your own config and check it.
+    link:
+      label: Read
+      url: docs/changing-the-rules/
