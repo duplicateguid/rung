@@ -52,5 +52,6 @@ pages. These files in `layouts/` shadow the theme's copies with those fixes:
 | `_partials/docs/sidebar-items.html` | New: flattens `sidebar.yml` into links; fails the build on an unknown `page` |
 | `_partials/main-content/nav.html`, `_partials/components/theme-dropdown.html` | `hugo.Data` |
 | `_markup/render-link.html` | Resolves links to `.md` files to page URLs and fails on broken ones; external links open in a new tab, as in the theme |
+| `_markup/render-image.html` | New: resolves an image to a page resource or an asset (`assets/`, or a folder mounted there in `hugo.toml`) and fails on a missing one |
 
 These overrides are the same in every repository that uses this setup, and are meant to move into `gol generate docs`.
