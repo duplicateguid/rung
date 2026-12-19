@@ -1,0 +1,59 @@
+# Sidebar of the docs section. `page` is the content path of each page; the
+# order here is the order of the sidebar and of the previous/next links.
+- title: Documentation
+  pages:
+    - title: Overview
+      page: /docs
+    - title: Getting started
+      page: /docs/getting-started
+    - title: Commands
+      page: /docs/commands
+
+- title: Selection
+  pages:
+    - title: Selection criteria
+      page: /docs/selection-criteria
+    - title: Rationale
+      page: /docs/rationale
+    - title: Worked examples
+      page: /docs/worked-examples
+
+- title: Reference
+  pages:
+    - title: Request and response
+      page: /docs/schema
+    - title: Config reference
+      page: /docs/config
+    - title: Changing the rules
+      page: /docs/changing-the-rules
+
+- title: Use cases
+  pages:
+    - title: Overview
+      page: /docs/use-cases
+    - title: Risky code
+      page: /docs/use-cases/risky-code
+    - title: The review loop
+      page: /docs/use-cases/review-loop
+    - title: Debugging and escalation
+      page: /docs/use-cases/debugging-and-escalation
+    - title: Reviews and other paths
+      page: /docs/use-cases/reviews-and-unchanged-paths
+    - title: Added blocks
+      page: /docs/use-cases/added-blocks
+    - title: Auditing a multi-PR coordinator
+      page: /docs/use-cases/audit-multi-pr-coordinator
+
+- title: Audit
+  pages:
+    - title: Audit
+      page: /docs/audit
+    - title: The close-out audit run
+      page: /docs/audit-run
+    - title: The adherence report
+      page: /docs/audit-report
+
+- title: Project
+  pages:
+    - title: Contributing
+      page: /docs/contributing

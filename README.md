@@ -64,7 +64,7 @@ stays in step with the binary.
 
 The [agent skill](#use) that `rung` installed follows the binary: after an update, or any other replacement, the next
 `rung` command rewrites the installed copies and says so on standard error. Copies you edited are left alone. Set
-`RUNG_NO_SKILL_REFRESH=1` to turn that off; see [the skill](docs/commands.md#keeping-installed-copies-current).
+`RUNG_NO_SKILL_REFRESH=1` to turn that off; see [the skill](docs/content/docs/commands.md#keeping-installed-copies-current).
 
 ## Use
 
@@ -87,24 +87,27 @@ rung skill install --target copilot   # ~/.copilot/skills/rung
 ```
 
 Inside Claude Code or Copilot, `--target` can be left out. A newer `rung` rewrites the installed copies; see
-[the skill](docs/commands.md#skill).
+[the skill](docs/content/docs/commands.md#skill).
 
-See [docs/commands.md](docs/commands.md) for every command, flag and exit code, and
-[docs/worked-examples.md](docs/worked-examples.md) for descriptors and the selections `rung` makes for them.
+See [Commands](docs/content/docs/commands.md) for every command, flag and exit code, and
+[Worked examples](docs/content/docs/worked-examples.md) for descriptors and the selections `rung` makes for them.
 
 ## Documentation
 
+The documentation is a Hugo site in `docs/`. Run `task docs:serve` to read it locally at http://localhost:1313, or browse
+the Markdown pages below.
+
 | Page | Contents |
 |---|---|
-| [docs/README.md](docs/README.md) | Index of the documentation |
-| [docs/selection-criteria.md](docs/selection-criteria.md) | The ladder, the ordered rules, the override, escalation and review |
-| [docs/rationale.md](docs/rationale.md) | Why the default rules look the way they do |
-| [docs/schema.md](docs/schema.md) | The request and the response, field by field |
-| [docs/config.md](docs/config.md) | The sections of the config file |
-| [docs/changing-the-rules.md](docs/changing-the-rules.md) | Writing your own config and checking it |
-| [docs/worked-examples.md](docs/worked-examples.md) | Descriptors in, selections out |
-| [docs/use-cases/README.md](docs/use-cases/README.md) | Risky code, the review loop, debugging, reviews, added blocks |
-| [docs/audit.md](docs/audit.md) | The adherence audit; see also [audit-run.md](docs/audit-run.md) and [audit-report.md](docs/audit-report.md) |
+| [Overview](docs/content/docs/_index.md) | Index of the documentation |
+| [Selection criteria](docs/content/docs/selection-criteria.md) | The ladder, the ordered rules, the override, escalation and review |
+| [Rationale](docs/content/docs/rationale.md) | Why the default rules look the way they do |
+| [Schema](docs/content/docs/schema.md) | The request and the response, field by field |
+| [Config](docs/content/docs/config.md) | The sections of the config file |
+| [Changing the rules](docs/content/docs/changing-the-rules.md) | Writing your own config and checking it |
+| [Worked examples](docs/content/docs/worked-examples.md) | Descriptors in, selections out |
+| [Use cases](docs/content/docs/use-cases/_index.md) | Risky code, the review loop, debugging, reviews, added blocks |
+| [Audit](docs/content/docs/audit.md) | The adherence audit; see also [audit-run.md](docs/content/docs/audit-run.md) and [audit-report.md](docs/content/docs/audit-report.md) |
 
 ## Config
 
@@ -113,8 +116,8 @@ section and rule. Your own file is `$XDG_CONFIG_HOME/rung/config.yaml` (`~/.conf
 writes the defaults there, `rung config show` prints the rules in effect, and `--rules path` uses another file instead.
 A user rules file replaces whole top-level sections of the defaults (`rules`, `ladder`, `pricing`
 and so on). Nothing is deep-merged, so an overridden section must be complete. The merged result is decoded strictly
-and validated, so a missing, unknown or null key is an error. See [docs/config.md](docs/config.md) for the sections and
-[docs/changing-the-rules.md](docs/changing-the-rules.md) for how to change them.
+and validated, so a missing, unknown or null key is an error. See [Config](docs/content/docs/config.md) for the sections and
+[Changing the rules](docs/content/docs/changing-the-rules.md) for how to change them.
 
 ## Copilot session data
 
@@ -150,7 +153,7 @@ The files in `schemas/` are generated from the Go types and a test fails when th
 | `projects/rung/internal/model/` | Domain types: the selection request (descriptor), response and enums, with strict decoding and validation |
 | `projects/rung/internal/rules/` | The rules config types (ladder, typed rule predicates, templates, price table), their validation, loading and the embedded defaults (`default.yaml`) |
 | `projects/rung/internal/engine/` | The selection engine: the first matching rule, then the user override (U0), then escalation on a retry (R0), producing a response byte-identical to the Python selector's |
-| `projects/rung/internal/audit/` | The spawn audit: the spawn and usage records shared by the Claude Code and GitHub Copilot readers, and the adherence report (matching, verdicts, cost, PR-comment rounds; see [docs/audit-report.md](docs/audit-report.md)) |
+| `projects/rung/internal/audit/` | The spawn audit: the spawn and usage records shared by the Claude Code and GitHub Copilot readers, and the adherence report (matching, verdicts, cost, PR-comment rounds; see [Audit report](docs/content/docs/audit-report.md)) |
 | `projects/rung/internal/schemagen/` | Schema generation |
 | `projects/rung/internal/skill/` | The embedded agent skill (`SKILL.md`), its version stamp, install directories and startup refresh |
 | `projects/rung/internal/source/claude/` | Reads Claude Code transcripts into the audit records; desktop child sessions are linked through the app's session metadata |
@@ -159,7 +162,7 @@ The files in `schemas/` are generated from the Go types and a test fails when th
 | `projects/rung/internal/github/` | The pull request gate, pull request scope and audit comment, using your `gh` login |
 | `schemas/` | Generated JSON schemas of the request, response and config file |
 | `projects/rung/testdata/` | Test fixtures |
-| `docs/` | Documentation |
+| `docs/` | The documentation site (Hugo); pages are in `docs/content/docs/` |
 
 ## Releases
 

@@ -1,0 +1,28 @@
+items:
+  - col: col-5
+    icon: bento/rocket_launch
+    title: Cheapest profile that works
+    description: The default rules start at the cheapest profile whose failure is cheap to detect, escalate one rung on evidence, and split large blocks rather than raise effort.
+    badges: [ Ladder, Escalation, Decomposition ]
+    link: docs/selection-criteria/
+
+  - col: col-7
+    icon: bento/extension
+    title: Rules are data
+    description: Selection is one function of the descriptor. The first matching rule wins, then an optional user override, then escalation on a retry. Read the rules, change them in a YAML file and check the change.
+    badges: [ Ordered rules, User override, Targets ]
+    link: docs/config/
+
+  - col: col-7
+    icon: bento/shield
+    title: Independent review where it matters
+    description: Work with no automatic verifier, or in a domain where mistakes are silent, gets an independent review.
+    badges: [ Risk domains, Review loop ]
+    link: docs/use-cases/risky-code/
+
+  - col: col-5
+    icon: bento/palette
+    title: Audit what was spawned
+    description: "`rung audit` compares what a coordinator spawned with what was selected, prices the calls and keeps one comment on the pull request up to date."
+    badges: [ Claude Code, GitHub Copilot ]
+    link: docs/audit/

@@ -1,2 +1,5 @@
 [tools]
 go = "1.27.4"
+# Documentation site (docs/): Hugo builds it, Pagefind indexes it for search.
+hugo = "0.172.4"
+"github:CloudCannon/pagefind" = "1.6.0"
