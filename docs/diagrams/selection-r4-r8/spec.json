@@ -1,0 +1,317 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Selection: risk and verification (R4-R8)",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Rule check"
+        },
+        "frontend": {
+          "label": "Profile selected"
+        },
+        "security": {
+          "label": "Independent review"
+        },
+        "external": {
+          "label": "Input, hand-off or coordinator"
+        }
+      }
+    },
+    "output": "index.html"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    {
+      "id": "l4",
+      "label": "R4: risky code"
+    },
+    {
+      "id": "l5",
+      "label": "R5: mechanical work"
+    },
+    {
+      "id": "l6",
+      "label": "R6: debugging"
+    },
+    {
+      "id": "l7",
+      "label": "R7: no automatic verifier"
+    },
+    {
+      "id": "l8",
+      "label": "R8: everything else"
+    }
+  ],
+  "mainPath": [
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "V",
+    "P2b"
+  ],
+  "nodes": [
+    {
+      "id": "R4",
+      "lane": "l4",
+      "type": "backend",
+      "label": "Risky code?",
+      "icon": "decision",
+      "sublabel": "writes code in a risk domain",
+      "detail": "writes_code and risk_domains not empty?"
+    },
+    {
+      "id": "CR",
+      "lane": "l4",
+      "type": "backend",
+      "label": "Critical or uncertain?",
+      "icon": "decision",
+      "detail": "critical domain, or an uncertain block?"
+    },
+    {
+      "id": "LOOP",
+      "lane": "l4",
+      "type": "security",
+      "label": "R4a: review_loop"
+    },
+    {
+      "id": "P3r",
+      "lane": "l4",
+      "type": "security",
+      "label": "R4b: P3 + review",
+      "sublabel": "2 unresolved rounds: loop",
+      "detail": "P3 plus independent review; 2 unresolved fix rounds go to review_loop"
+    },
+    {
+      "id": "R5",
+      "lane": "l5",
+      "type": "backend",
+      "label": "Mechanical and checked?",
+      "icon": "decision",
+      "sublabel": "verifier >= lint_build",
+      "detail": "needs_code_understanding = false and verifier >= lint_build?"
+    },
+    {
+      "id": "P1a",
+      "lane": "l5",
+      "type": "frontend",
+      "label": "R5: P1"
+    },
+    {
+      "id": "R6",
+      "lane": "l6",
+      "type": "backend",
+      "label": "work_kind = debug?",
+      "icon": "decision"
+    },
+    {
+      "id": "DB",
+      "lane": "l6",
+      "type": "backend",
+      "label": "Failing test repro?",
+      "icon": "decision",
+      "detail": "verifier = failing_test_repro?"
+    },
+    {
+      "id": "P3a",
+      "lane": "l6",
+      "type": "frontend",
+      "label": "R6.1: P3"
+    },
+    {
+      "id": "P4d",
+      "lane": "l6",
+      "type": "security",
+      "label": "R6.2: review_loop",
+      "sublabel": "single P4 if no code written",
+      "detail": "review_loop (single P4 if writes_code is false)"
+    },
+    {
+      "id": "R7",
+      "lane": "l7",
+      "type": "backend",
+      "label": "No automatic verifier?",
+      "icon": "decision",
+      "sublabel": "none or human_read",
+      "detail": "verifier in none, human_read?"
+    },
+    {
+      "id": "NV",
+      "lane": "l7",
+      "type": "backend",
+      "label": "novelty",
+      "icon": "decision"
+    },
+    {
+      "id": "P2a",
+      "lane": "l7",
+      "type": "security",
+      "label": "R7.1: P2 + review",
+      "sublabel": "pattern_exists"
+    },
+    {
+      "id": "P3ba",
+      "lane": "l7",
+      "type": "security",
+      "label": "R7.2: P3b + review",
+      "sublabel": "adapt_pattern"
+    },
+    {
+      "id": "P4Mc",
+      "lane": "l7",
+      "type": "security",
+      "label": "R7.3: P4M + review",
+      "sublabel": "novel"
+    },
+    {
+      "id": "V",
+      "lane": "l8",
+      "type": "backend",
+      "label": "Spec and novelty",
+      "icon": "decision"
+    },
+    {
+      "id": "P2Lb",
+      "lane": "l8",
+      "type": "frontend",
+      "label": "R8.1: P2L",
+      "sublabel": "exact spec, pattern exists"
+    },
+    {
+      "id": "P3c",
+      "lane": "l8",
+      "type": "frontend",
+      "label": "R8.3: P3",
+      "sublabel": "novel, or partial spec"
+    },
+    {
+      "id": "P2b",
+      "lane": "l8",
+      "type": "frontend",
+      "label": "R8.2: P2",
+      "sublabel": "otherwise"
+    }
+  ],
+  "edges": [
+    {
+      "id": "R4-CR",
+      "from": "R4",
+      "to": "CR",
+      "label": "yes"
+    },
+    {
+      "id": "CR-LOOP",
+      "from": "CR",
+      "to": "LOOP",
+      "label": "yes"
+    },
+    {
+      "id": "CR-P3r",
+      "from": "CR",
+      "to": "P3r",
+      "label": "no"
+    },
+    {
+      "id": "R4-R5",
+      "from": "R4",
+      "to": "R5",
+      "label": "no",
+      "variant": "emphasis"
+    },
+    {
+      "id": "R5-P1a",
+      "from": "R5",
+      "to": "P1a",
+      "label": "yes"
+    },
+    {
+      "id": "R5-R6",
+      "from": "R5",
+      "to": "R6",
+      "label": "no",
+      "variant": "emphasis"
+    },
+    {
+      "id": "R6-DB",
+      "from": "R6",
+      "to": "DB",
+      "label": "yes"
+    },
+    {
+      "id": "DB-P3a",
+      "from": "DB",
+      "to": "P3a",
+      "label": "yes"
+    },
+    {
+      "id": "DB-P4d",
+      "from": "DB",
+      "to": "P4d",
+      "label": "no"
+    },
+    {
+      "id": "R6-R7",
+      "from": "R6",
+      "to": "R7",
+      "label": "no",
+      "variant": "emphasis"
+    },
+    {
+      "id": "R7-NV",
+      "from": "R7",
+      "to": "NV",
+      "label": "yes"
+    },
+    {
+      "id": "NV-P2a",
+      "from": "NV",
+      "to": "P2a",
+      "label": "pattern_exists"
+    },
+    {
+      "id": "NV-P3ba",
+      "from": "NV",
+      "to": "P3ba",
+      "label": "adapt_pattern"
+    },
+    {
+      "id": "NV-P4Mc",
+      "from": "NV",
+      "to": "P4Mc",
+      "label": "novel"
+    },
+    {
+      "id": "R7-V",
+      "from": "R7",
+      "to": "V",
+      "label": "no",
+      "variant": "emphasis"
+    },
+    {
+      "id": "V-P2Lb",
+      "from": "V",
+      "to": "P2Lb",
+      "label": "exact + pattern_exists"
+    },
+    {
+      "id": "V-P3c",
+      "from": "V",
+      "to": "P3c",
+      "label": "novel or partial"
+    },
+    {
+      "id": "V-P2b",
+      "from": "V",
+      "to": "P2b",
+      "label": "otherwise",
+      "variant": "emphasis"
+    }
+  ]
+}

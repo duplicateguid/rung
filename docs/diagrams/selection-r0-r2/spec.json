@@ -1,0 +1,186 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Selection: retry, spec and size checks (R0-R2)",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Rule check"
+        },
+        "frontend": {
+          "label": "Profile selected"
+        },
+        "security": {
+          "label": "Independent review"
+        },
+        "external": {
+          "label": "Input, hand-off or coordinator"
+        }
+      }
+    },
+    "output": "index.html"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    {
+      "id": "chk",
+      "label": "Checks, in order"
+    },
+    {
+      "id": "coord",
+      "label": "Back to the coordinator",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "S",
+    "R0",
+    "R1",
+    "R2",
+    "R3"
+  ],
+  "nodes": [
+    {
+      "id": "S",
+      "lane": "chk",
+      "type": "external",
+      "label": "Block descriptor",
+      "icon": "start"
+    },
+    {
+      "id": "R0",
+      "lane": "chk",
+      "type": "backend",
+      "label": "attempt >= 1?",
+      "icon": "decision"
+    },
+    {
+      "id": "R1",
+      "lane": "chk",
+      "type": "backend",
+      "label": "Ambiguous spec?",
+      "icon": "decision",
+      "sublabel": "work_kind not review, plan, explore",
+      "detail": "spec_precision = ambiguous and work_kind not in review, security_review, explore, plan"
+    },
+    {
+      "id": "R2",
+      "lane": "chk",
+      "type": "backend",
+      "label": "Too big for one worker?",
+      "icon": "decision",
+      "sublabel": "seams >= 3 or context > 150k",
+      "detail": "work_kind in implement, debug, test and (independent_seams >= 3 or est_context_tokens > 150000)"
+    },
+    {
+      "id": "R3",
+      "lane": "chk",
+      "type": "external",
+      "label": "Route by work_kind",
+      "icon": "flag",
+      "sublabel": "R3, next diagram"
+    },
+    {
+      "id": "ESC",
+      "lane": "coord",
+      "type": "external",
+      "label": "Escalate",
+      "sublabel": "R0: step up per attempt",
+      "detail": "base = select(attempt=0) including U0, then step up the ladder 'attempt' times; past P4 or attempt >= 3 goes to a human; prior_failure = worker_escalated_ambiguity gives refine_spec"
+    },
+    {
+      "id": "REF",
+      "lane": "coord",
+      "type": "external",
+      "label": "Refine the spec",
+      "sublabel": "R1: no worker"
+    },
+    {
+      "id": "R2a",
+      "lane": "coord",
+      "type": "backend",
+      "label": "depth = 0?",
+      "icon": "decision"
+    },
+    {
+      "id": "DEC",
+      "lane": "coord",
+      "type": "external",
+      "label": "Decompose",
+      "sublabel": "R2: sub-coordinator P2",
+      "detail": "sub-coordinator P2; run the tree on each child at depth 1"
+    },
+    {
+      "id": "DEC2",
+      "lane": "coord",
+      "type": "external",
+      "label": "Refine the spec",
+      "sublabel": "R2b: no nested sub-coordinators"
+    }
+  ],
+  "edges": [
+    {
+      "id": "S-R0",
+      "from": "S",
+      "to": "R0",
+      "variant": "emphasis"
+    },
+    {
+      "id": "R0-ESC",
+      "from": "R0",
+      "to": "ESC",
+      "label": "yes"
+    },
+    {
+      "id": "R0-R1",
+      "from": "R0",
+      "to": "R1",
+      "label": "no",
+      "variant": "emphasis"
+    },
+    {
+      "id": "R1-REF",
+      "from": "R1",
+      "to": "REF",
+      "label": "yes"
+    },
+    {
+      "id": "R1-R2",
+      "from": "R1",
+      "to": "R2",
+      "label": "no",
+      "variant": "emphasis"
+    },
+    {
+      "id": "R2-R2a",
+      "from": "R2",
+      "to": "R2a",
+      "label": "yes"
+    },
+    {
+      "id": "R2a-DEC",
+      "from": "R2a",
+      "to": "DEC",
+      "label": "yes"
+    },
+    {
+      "id": "R2a-DEC2",
+      "from": "R2a",
+      "to": "DEC2",
+      "label": "no"
+    },
+    {
+      "id": "R2-R3",
+      "from": "R2",
+      "to": "R3",
+      "label": "no",
+      "variant": "emphasis"
+    }
+  ]
+}

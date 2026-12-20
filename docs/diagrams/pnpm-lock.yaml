@@ -1,0 +1,25 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    devDependencies:
+      archify:
+        specifier: github:tt-a1i/archify#50e924bcff4a9c89feb831b3ba94539e9cd84f72&path:/archify
+        version: git+https://github.com/tt-a1i/archify.git#50e924bcff4a9c89feb831b3ba94539e9cd84f72&path:/archify
+
+packages:
+
+  archify@git+https://github.com/tt-a1i/archify.git#50e924bcff4a9c89feb831b3ba94539e9cd84f72&path:/archify:
+    resolution: {commit: 50e924bcff4a9c89feb831b3ba94539e9cd84f72, path: /archify, repo: https://github.com/tt-a1i/archify.git, type: git}
+    version: 3.4.0
+    engines: {node: '>=18'}
+    hasBin: true
+
+snapshots:
+
+  archify@git+https://github.com/tt-a1i/archify.git#50e924bcff4a9c89feb831b3ba94539e9cd84f72&path:/archify: {}

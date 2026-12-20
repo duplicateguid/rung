@@ -33,7 +33,25 @@ selected automatically. A failure at P4 returns `human`, and a person may then c
 
 ## Decision tree
 
-```mermaid
+The tree is drawn in three parts. Each part is interactive: zoom and pan inside the frame, or open it full
+screen with the link under it.
+
+### Retry, spec and size checks (R0 to R2)
+
+{{< archify name="selection-r0-r2" title="Decision tree, part 1: retry, spec and size checks (R0 to R2)" height="70vh" >}}
+
+### Routing by work kind (R3)
+
+{{< archify name="selection-r3" title="Decision tree, part 2: routing by work kind (R3)" height="70vh" >}}
+
+### Risk and verification (R4 to R8)
+
+{{< archify name="selection-r4-r8" title="Decision tree, part 3: risk and verification (R4 to R8)" height="85vh" >}}
+
+<details>
+<summary>The whole tree as one Mermaid diagram</summary>
+
+```mermaid {title="Decision tree" height="80vh"}
 flowchart TD
   S([Block descriptor]) --> R0{attempt >= 1?}
   R0 -- yes --> ESC["R0: base = select(attempt=0) incl. U0<br/>step up the ladder 'attempt' times<br/>past P4 or attempt >= 3 → human<br/>prior_failure=worker_escalated_ambiguity → refine_spec"]
@@ -75,6 +93,8 @@ flowchart TD
   V -- "novel or spec = partial" --> P3c["R8.3: P3"]
   V -- otherwise --> P2b["R8.2: P2"]
 ```
+
+</details>
 
 ## Ordered rules
 

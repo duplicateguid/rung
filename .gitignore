@@ -3,3 +3,4 @@ artifacts/
 docs/public/
 docs/resources/_gen/
 docs/.hugo_build.lock
+docs/diagrams/node_modules/

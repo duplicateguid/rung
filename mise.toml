@@ -3,3 +3,6 @@ go = "1.27.4"
 # Documentation site (docs/): Hugo builds it, Pagefind indexes it for search.
 hugo = "0.172.4"
 "github:CloudCannon/pagefind" = "1.6.0"
+# Archify diagrams (docs/diagrams/, task docs:diagrams): Node runs Archify, pnpm installs it.
+node = "24"
+pnpm = "12.30.1"

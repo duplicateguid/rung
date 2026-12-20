@@ -1,0 +1,190 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Selection: routing by work kind (R3)",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Rule check"
+        },
+        "frontend": {
+          "label": "Profile selected"
+        },
+        "security": {
+          "label": "Independent review"
+        },
+        "external": {
+          "label": "Input, hand-off or coordinator"
+        }
+      }
+    },
+    "output": "index.html"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    {
+      "id": "route",
+      "label": "Route"
+    },
+    {
+      "id": "plan",
+      "label": "Planning and coordination"
+    },
+    {
+      "id": "rev",
+      "label": "Review and exploration"
+    }
+  ],
+  "mainPath": [
+    "R3",
+    "R4"
+  ],
+  "nodes": [
+    {
+      "id": "R3",
+      "lane": "route",
+      "type": "backend",
+      "label": "work_kind",
+      "icon": "decision"
+    },
+    {
+      "id": "R4",
+      "lane": "route",
+      "type": "external",
+      "label": "Code-writing kinds",
+      "icon": "flag",
+      "sublabel": "R4, next diagram",
+      "detail": "mechanical_edit, docs, implement, test and debug continue at R4"
+    },
+    {
+      "id": "PL",
+      "lane": "plan",
+      "type": "backend",
+      "label": "plan: risk domains?",
+      "icon": "decision",
+      "detail": "work_kind = plan; is risk_domains not empty?"
+    },
+    {
+      "id": "PLa",
+      "lane": "plan",
+      "type": "frontend",
+      "label": "R3.0a: P4"
+    },
+    {
+      "id": "PLb",
+      "lane": "plan",
+      "type": "frontend",
+      "label": "R3.0b: P4M"
+    },
+    {
+      "id": "CO",
+      "lane": "plan",
+      "type": "frontend",
+      "label": "R3.1: P2",
+      "sublabel": "coordinate"
+    },
+    {
+      "id": "P4s",
+      "lane": "rev",
+      "type": "frontend",
+      "label": "R3.2: P4",
+      "sublabel": "security_review"
+    },
+    {
+      "id": "RV",
+      "lane": "rev",
+      "type": "backend",
+      "label": "review: risk domains?",
+      "icon": "decision",
+      "detail": "work_kind = review; is risk_domains not empty?"
+    },
+    {
+      "id": "P4b",
+      "lane": "rev",
+      "type": "frontend",
+      "label": "R3.3: P4"
+    },
+    {
+      "id": "P4Mb",
+      "lane": "rev",
+      "type": "frontend",
+      "label": "R3.4: P4M"
+    },
+    {
+      "id": "P0a",
+      "lane": "rev",
+      "type": "frontend",
+      "label": "R3.5: P0",
+      "sublabel": "explore"
+    }
+  ],
+  "edges": [
+    {
+      "id": "R3-R4",
+      "from": "R3",
+      "to": "R4",
+      "label": "edit, docs, implement, test, debug",
+      "variant": "emphasis"
+    },
+    {
+      "id": "R3-PL",
+      "from": "R3",
+      "to": "PL",
+      "label": "plan"
+    },
+    {
+      "id": "PL-PLa",
+      "from": "PL",
+      "to": "PLa",
+      "label": "yes"
+    },
+    {
+      "id": "PL-PLb",
+      "from": "PL",
+      "to": "PLb",
+      "label": "no"
+    },
+    {
+      "id": "R3-CO",
+      "from": "R3",
+      "to": "CO",
+      "label": "coordinate"
+    },
+    {
+      "id": "R3-P4s",
+      "from": "R3",
+      "to": "P4s",
+      "label": "security_review"
+    },
+    {
+      "id": "R3-RV",
+      "from": "R3",
+      "to": "RV",
+      "label": "review"
+    },
+    {
+      "id": "RV-P4b",
+      "from": "RV",
+      "to": "P4b",
+      "label": "yes"
+    },
+    {
+      "id": "RV-P4Mb",
+      "from": "RV",
+      "to": "P4Mb",
+      "label": "no"
+    },
+    {
+      "id": "R3-P0a",
+      "from": "R3",
+      "to": "P0a",
+      "label": "explore"
+    }
+  ]
+}

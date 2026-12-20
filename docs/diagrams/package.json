@@ -1,0 +1,11 @@
+{
+  "name": "rung-docs-diagrams",
+  "private": true,
+  "description": "Pinned Archify toolchain for the docs diagrams; see README.md",
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "archify": "github:tt-a1i/archify#50e924bcff4a9c89feb831b3ba94539e9cd84f72&path:/archify"
+  }
+}
