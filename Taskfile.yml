@@ -107,3 +107,12 @@ tasks:
       - task: docs:build
         vars: {BASE_URL: 'http://localhost:1414/'}
       - '{{.RUN}} pagefind --site public --serve'
+
+  docs:diagrams:
+    desc: Rebuild the Archify diagrams (docs/diagrams/) into docs/static/diagrams/; pass names to rebuild only those
+    dir: '{{.ROOT_DIR}}/docs/diagrams'
+    vars:
+      RUN: {sh: 'command -v mise >/dev/null 2>&1 && echo "mise exec --" || true'}
+    cmds:
+      - '{{.RUN}} pnpm install --frozen-lockfile'
+      - '{{.RUN}} python3 build-all.py {{.CLI_ARGS}}'

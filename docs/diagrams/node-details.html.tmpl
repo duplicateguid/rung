@@ -1,0 +1,71 @@
+<!-- node details: click a node (or focus it and press Enter) to read what/where/how/when/fails; never autoplays -->
+<style>
+  #nd-panel { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2147483000; display: none;
+    width: min(760px, calc(100vw - 24px)); max-height: 42vh; overflow-y: auto; box-sizing: border-box; padding: 12px 16px; border-radius: 12px;
+    background: rgba(15,23,42,.96); color: #f8fafc; font: 13px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35); border: 1px solid #334155; }
+  #nd-panel.nd-on { display: block; }
+  #nd-panel .nd-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  #nd-panel .nd-title { font-size: 15px; font-weight: 600; }
+  #nd-panel .nd-close { background: none; border: 1px solid #475569; border-radius: 6px; color: #e2e8f0; cursor: pointer; font: 11px ui-sans-serif, system-ui, sans-serif; padding: 2px 8px; }
+  #nd-panel .nd-grid { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; margin: 8px 0 0; font-size: 12.5px; }
+  #nd-panel dt { color: #93c5fd; font-weight: 600; }
+  #nd-panel dd { margin: 0; color: #e2e8f0; }
+  #nd-panel .nd-link { margin: 8px 0 0; }
+  #nd-panel .nd-link a { color: #93c5fd; }
+  #nd-panel code { font: 11.5px ui-monospace, monospace; }
+  svg g[data-node-id].nd-has { cursor: pointer; }
+  @media print { #nd-panel { display: none; } }
+</style>
+<div id="nd-panel" role="region" aria-label="Node details" aria-live="polite"></div>
+<script>
+(function () {
+  var DETAILS = __NODES__;
+  var svg = document.querySelector('svg[data-quality-profile]') || document.querySelector('svg');
+  var panel = document.getElementById('nd-panel');
+  if (!svg || !panel) return;
+  var ROWS = [['what', 'What'], ['where', 'Where'], ['how', 'How'], ['when', 'When'], ['fails', 'If it fails']];
+  var shown = '';
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+  function fmt(text) { return esc(text).replace(/`([^`]+)`/g, '<code>$1</code>'); }
+  // Optional per-node link ({href, text}) to a section of the embedding page; target=_top leaves the iframe.
+  function linkHtml(l) {
+    if (!l || !l.href || !l.text) return '';
+    return '<p class="nd-link"><a href="' + esc(l.href) + '" target="_top">' + esc(l.text) + '</a></p>';
+  }
+  var nodes = {};
+  Array.prototype.forEach.call(svg.querySelectorAll('g[data-node-id]'), function (g) {
+    var id = g.getAttribute('data-node-id');
+    if (DETAILS[id]) { nodes[id] = g; g.classList.add('nd-has'); }
+  });
+  function hide() { shown = ''; panel.classList.remove('nd-on'); panel.textContent = ''; }
+  function show(id) {
+    if (shown === id) return;
+    var d = DETAILS[id], g = nodes[id];
+    shown = id;
+    panel.innerHTML = '<div class="nd-head"><span class="nd-title">' + esc(g.getAttribute('data-node-label') || id) + '</span>' +
+      '<button type="button" class="nd-close" aria-label="Close details">Close</button></div>' +
+      '<dl class="nd-grid">' + ROWS.filter(function (r) { return d[r[0]] && d[r[0]] !== '-'; })
+        .map(function (r) { return '<dt>' + r[1] + '</dt><dd>' + fmt(d[r[0]]) + '</dd>'; }).join('') + '</dl>' + linkHtml(d.link);
+    panel.classList.add('nd-on');
+  }
+  // Archify marks the node it focuses with aria-pressed; follow that, so the
+  // panel also tracks keyboard focus mode and clears when the focus is dropped.
+  function sync() {
+    var id = Object.keys(nodes).filter(function (k) { return nodes[k].getAttribute('aria-pressed') === 'true'; })[0];
+    if (id) show(id); else hide();
+  }
+  new MutationObserver(sync).observe(svg, { attributes: true, attributeFilter: ['aria-pressed'], subtree: true });
+  // Closing toggles Archify's own focus off, so the two never disagree.
+  function release() {
+    var g = nodes[shown];
+    if (g && g.getAttribute('aria-pressed') === 'true') g.dispatchEvent(new MouseEvent('click', { bubbles: true })); else hide();
+  }
+  panel.addEventListener('click', function (event) {
+    if (event.target.closest && event.target.closest('.nd-close')) release();
+  });
+  window.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && shown) release();
+  });
+})();
+</script>

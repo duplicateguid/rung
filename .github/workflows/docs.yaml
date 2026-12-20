@@ -42,10 +42,20 @@ jobs:
         with:
           fetch-depth: 0 # page dates come from git history (enableGitInfo)
 
-      - name: Install Hugo and Pagefind
+      - name: Install Hugo, Pagefind, Node and pnpm
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: hugo github:CloudCannon/pagefind
+          install_args: hugo github:CloudCannon/pagefind node pnpm
+
+      - name: Check the Archify diagrams are up to date
+        if: hashFiles('docs/diagrams/package.json') != ''
+        working-directory: docs/diagrams
+        run: |
+          pnpm install --frozen-lockfile
+          python3 build-all.py
+          git status --porcelain -- ../static/diagrams
+          git diff --exit-code -- ../static/diagrams || { echo "::error::docs/static/diagrams is stale: run task docs:diagrams and commit the result"; exit 1; }
+          test -z "$(git status --porcelain --untracked-files=all -- ../static/diagrams)" || { echo "::error::untracked diagram pages: run task docs:diagrams and commit the result"; exit 1; }
 
       - name: Build site
         working-directory: docs
