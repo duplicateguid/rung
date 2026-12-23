@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"strings"
 
-	basecli "github.com/duplicateguid/base-cli/projects/base-cli"
 	"github.com/spf13/cobra"
+	basecli "udit.ca/base-cli"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/schemagen"
+	"udit.ca/rung/internal/schemagen"
 )
 
 func (a *app) newSchemaCmd() *cobra.Command {

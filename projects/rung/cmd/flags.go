@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	basecli "github.com/duplicateguid/base-cli/projects/base-cli"
 	"github.com/spf13/cobra"
+	basecli "udit.ca/base-cli"
 )
 
 // choice is a string flag limited to a fixed set of values.

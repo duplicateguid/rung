@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/audit"
-	"github.com/duplicateguid/rung/projects/rung/internal/github"
+	"udit.ca/rung/internal/audit"
+	"udit.ca/rung/internal/github"
 )
 
 const (

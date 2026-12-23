@@ -3,8 +3,8 @@ package audit
 import (
 	"strings"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/rules"
 )
 
 // familyMarker maps a substring of a lower-cased model id to its family. The first marker found wins.

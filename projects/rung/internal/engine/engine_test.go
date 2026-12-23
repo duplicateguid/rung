@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/rules"
 )
 
 // Unit tests of the engine's own paths. The helper names here must not clash with those of parity_test.go and

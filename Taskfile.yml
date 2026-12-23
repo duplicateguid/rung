@@ -4,10 +4,10 @@ version: '3'
 vars:
   MODULE_DIR: '{{.ROOT_DIR}}/projects/rung'
   EXECUTABLE: '{{.ROOT_DIR}}/artifacts/rung'
-  PACKAGE: github.com/duplicateguid/rung/projects/rung
+  PACKAGE: udit.ca/rung
   COVERAGE: '{{.ROOT_DIR}}/artifacts/coverage.out'
   VERSION:
-    sh: awk '$1 == "version:" {print $2}' '{{.ROOT_DIR}}/version.yaml' 2>/dev/null || echo dev
+    sh: awk '/^(major|minor|patch):/ {v = v sep $2; sep = "."} END {print v}' '{{.ROOT_DIR}}/version.yaml' 2>/dev/null || echo dev
   # Empty history (or a source archive) must not break the build.
   COMMIT:
     sh: git rev-parse --short HEAD 2>/dev/null || echo unknown
@@ -16,6 +16,9 @@ vars:
   DEV_VERSION: '{{if eq .VERSION "dev"}}dev{{else}}{{.VERSION}}-dev-{{.COMMIT}}{{end}}'
   BUILD_DATE:
     sh: date -u +%Y-%m-%dT%H:%M:%SZ
+  # Set by gol: `--skip-validation` and `--verbose`.
+  SKIP_VALIDATION_ARG: '{{.SKIP_VALIDATION_ARG | default ""}}'
+  VERBOSE_ARG: '{{.VERBOSE_ARG | default ""}}'
 
 tasks:
   default:
@@ -52,6 +55,40 @@ tasks:
         -X {{.PACKAGE}}/cmd.BuildDate={{.BUILD_DATE}}'
         -o '{{.EXECUTABLE}}' .
     silent: true
+
+  build-projects:
+    desc: Build and check every project; `gol build projects` runs this
+    deps: [build-rung]
+
+  build-rung:
+    # `task test` is stricter than the tests of `gol build go`, so gol only builds.
+    # `rung update` downloads the names gol gives the files.
+    desc: Test rung, build the release files with gol and smoke-test the one for Linux
+    vars:
+      CHECKS: '{{if not .SKIP_VALIDATION_ARG}}test{{end}}'
+    cmds:
+      - for: { var: CHECKS }
+        task: '{{.ITEM}}'
+      - >-
+        gol build go rung --platforms linux/amd64,windows/amd64,darwin/arm64,darwin/amd64
+        --skip-validation {{.VERBOSE_ARG}}
+      - task: smoke
+        vars: { PROGRAM: '{{.ROOT_DIR}}/artifacts/projects/rung/rung' }
+
+  smoke:
+    desc: Run a few commands of a built program
+    vars:
+      PROGRAM: '{{.PROGRAM | default .EXECUTABLE}}'
+    env:
+      RUNG_NO_UPDATE_CHECK: '1'
+      RUNG_NO_SKILL_REFRESH: '1'
+    cmds:
+      - test "$('{{.PROGRAM}}' --version)" = 'rung {{.VERSION}}'
+      - "'{{.PROGRAM}}' ladder"
+      - >-
+        echo '{"id":"B1","work_kind":"explore","writes_code":false,"verifier":"human_read","spec_precision":"clear",
+        "novelty":"adapt_pattern","risk_domains":[],"independent_seams":1,"est_context_tokens":15000,"depth":0,
+        "attempt":0}' | '{{.PROGRAM}}' select
 
   test:
     desc: Check formatting, vet, race tests, and coverage

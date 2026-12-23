@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/model"
 )
 
 // Entry is one block of a plan: its descriptor and the selection made for it.

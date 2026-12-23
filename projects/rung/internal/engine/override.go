@@ -3,8 +3,8 @@ package engine
 import (
 	"slices"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/rules"
 )
 
 // applyOverride is U0: it applies user_override to the attempt-0 result and returns the effort override, which

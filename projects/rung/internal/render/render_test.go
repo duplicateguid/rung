@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/model"
 )
 
 const goldenDir = "../../testdata/golden"

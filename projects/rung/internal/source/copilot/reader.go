@@ -8,8 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/audit"
-	"github.com/duplicateguid/rung/projects/rung/internal/env"
+	"udit.ca/rung/internal/audit"
+	"udit.ca/rung/internal/env"
 )
 
 // ErrSessionNotFound reports a coordinator that neither the session store nor the session-state directory knows.

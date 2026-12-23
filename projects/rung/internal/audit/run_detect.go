@@ -13,7 +13,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/github"
+	"udit.ca/rung/internal/github"
 )
 
 var prURL = regexp.MustCompile(`https://[^/\s"']+/([\w.-]+)/([\w.-]+)/pull/(\d+)`)

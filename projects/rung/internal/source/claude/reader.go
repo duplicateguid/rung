@@ -10,7 +10,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/audit"
+	"udit.ca/rung/internal/audit"
 )
 
 // ErrSessionNotFound reports a session id with no transcript under the projects directory.

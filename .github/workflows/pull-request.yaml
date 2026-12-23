@@ -1,0 +1,26 @@
+name: Pull request
+
+# Conventional Commits in the title and the commits, and a raised version.yaml.
+# `edited` runs it again when the title changes.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - '.gitignore'
+
+permissions:
+  contents: read
+
+jobs:
+  pull-request:
+    uses: duplicateguid/golem/.github/workflows/golem-pr-check.yaml@v1
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      # main still has the old one-line version.yaml, which cannot be compared.
+      # Remove this once the new format is on main.
+      version: false

@@ -10,7 +10,7 @@ import (
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/model"
 )
 
 var update = flag.Bool("update", false, "rewrite the committed schemas")

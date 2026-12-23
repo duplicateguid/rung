@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/env"
+	"udit.ca/rung/internal/env"
 )
 
 const (

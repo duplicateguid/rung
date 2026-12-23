@@ -4,7 +4,7 @@
 // is reported up front rather than when a rule is evaluated.
 package rules
 
-import "github.com/duplicateguid/rung/projects/rung/internal/model"
+import "udit.ca/rung/internal/model"
 
 // Rules is the whole selection config. JSON and YAML field names are identical. Every field without omitempty or
 // omitzero is a required key: decoding (UnmarshalJSON, UnmarshalYAML) rejects a document that leaves one out or adds

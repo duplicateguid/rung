@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"slices"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/audit"
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/audit"
+	"udit.ca/rung/internal/model"
 )
 
 const (

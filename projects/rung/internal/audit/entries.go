@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/model"
 )
 
 // blockEntries audits every covered block, in plan order.

@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/engine"
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"udit.ca/rung/internal/engine"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/rules"
 )
 
 // Roles that justify an expected pair, besides the review-loop step kinds.

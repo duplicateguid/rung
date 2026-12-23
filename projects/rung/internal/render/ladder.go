@@ -3,9 +3,9 @@ package render
 import (
 	"strings"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/engine"
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"udit.ca/rung/internal/engine"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/rules"
 )
 
 // LadderRow is one profile of the ladder. SelectedFamily is the ladder's own family when a target mapped it.

@@ -5,8 +5,8 @@
 package target
 
 import (
-	"github.com/duplicateguid/rung/projects/rung/internal/env"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"udit.ca/rung/internal/env"
+	"udit.ca/rung/internal/rules"
 )
 
 // The targets detection finds. They are also the audit sources' names.

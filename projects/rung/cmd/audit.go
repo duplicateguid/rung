@@ -6,15 +6,15 @@ import (
 	"fmt"
 
 	"github.com/cli/go-gh/v2/pkg/api"
-	"github.com/duplicateguid/base-cli/projects/base-cli/output"
 	"github.com/spf13/cobra"
+	"udit.ca/base-cli/output"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/audit"
-	"github.com/duplicateguid/rung/projects/rung/internal/github"
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
-	"github.com/duplicateguid/rung/projects/rung/internal/source/claude"
-	"github.com/duplicateguid/rung/projects/rung/internal/source/copilot"
+	"udit.ca/rung/internal/audit"
+	"udit.ca/rung/internal/github"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/rules"
+	"udit.ca/rung/internal/source/claude"
+	"udit.ca/rung/internal/source/copilot"
 )
 
 const sourceAuto = "auto"

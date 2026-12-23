@@ -1,10 +1,9 @@
-module github.com/duplicateguid/rung/projects/rung
+module udit.ca/rung
 
 go 1.27.4
 
 require (
 	github.com/cli/go-gh/v2 v2.17.1
-	github.com/duplicateguid/base-cli/projects/base-cli v0.1.2
 	github.com/invopop/jsonschema v0.14.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/spf13/cobra v1.10.2
@@ -12,6 +11,7 @@ require (
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/sys v0.50.0
 	modernc.org/sqlite v1.64.0
+	udit.ca/base-cli v0.2.0
 )
 
 require (

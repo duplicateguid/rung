@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/env"
-	"github.com/duplicateguid/rung/projects/rung/internal/skill"
+	"udit.ca/rung/internal/env"
+	"udit.ca/rung/internal/skill"
 )
 
 // asCLI makes this test binary behave as rung, so that update can run it as the installed binary.

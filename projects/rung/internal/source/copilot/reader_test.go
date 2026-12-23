@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/audit"
+	"udit.ca/rung/internal/audit"
 )
 
 func at(minute int) time.Time { return time.Date(2026, 1, 15, 10, minute, 0, 0, time.UTC) }

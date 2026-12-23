@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/audit"
+	"udit.ca/rung/internal/audit"
 )
 
 // idToken is what a block id may look like at the start of a description.

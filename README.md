@@ -5,6 +5,10 @@
   </picture>
 </p>
 
+<p align="center">
+  <a href="https://github.com/duplicateguid/rung/tree/golem-stats"><img src="https://github.com/duplicateguid/rung/raw/golem-stats/stats.svg" alt="Builds of rung in the last 30 days"></a>
+</p>
+
 A Go CLI that selects the model and effort for a unit of delegated work, and audits what was actually spawned.
 
 ## Install
@@ -47,7 +51,7 @@ The binaries are not signed, so macOS and Windows may block or warn about one do
 Or build it with Go (such a build reports `dev` and does not update itself):
 
 ```sh
-go install github.com/duplicateguid/rung/projects/rung@latest
+go install udit.ca/rung@latest
 ```
 
 To build from a checkout and install it on Linux, run `task dev` (or `task install` to install the binary `task build`
@@ -140,6 +144,7 @@ The Go module is in `projects/rung/`; run `task` from the repository root.
 task test    # gofmt, go vet, race tests and an 85% coverage gate
 task build   # static binary at artifacts/rung
 task dev     # build a development version and install it to ~/bin
+gol build projects   # what CI runs: test, release files for every platform, smoke test
 ```
 
 The files in `schemas/` are generated from the Go types and a test fails when they are stale. Regenerate them with
@@ -169,6 +174,6 @@ The files in `schemas/` are generated from the Go types and a test fails when th
 `version.yaml` holds the version that builds report and releases publish.
 
 Every pull request into `main`, other than a docs-only one, raises the version in `version.yaml`. A push to `main` publishes that version as a GitHub release
-with a binary for each [platform](#install). CI builds and smoke-tests each binary on its own system, in parallel, and
-publishes only when all of them and the tests pass. It also tags the commit `projects/rung/vX.Y.Z`, the tag Go uses to
+with a binary for each [platform](#install), through [golem](https://github.com/duplicateguid/golem)'s shared workflow. It
+builds them all on Linux and smoke-tests the Linux one, and publishes only when the tests pass, on Windows and macOS too. It also tags the commit `projects/rung/vX.Y.Z`, the tag Go uses to
 resolve the module's version.

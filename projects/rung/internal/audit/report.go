@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/rules"
 )
 
 // Input is everything one adherence report is built from.

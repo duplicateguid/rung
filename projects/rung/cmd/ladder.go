@@ -1,11 +1,11 @@
 package cmd
 
 import (
-	"github.com/duplicateguid/base-cli/projects/base-cli/output"
 	"github.com/spf13/cobra"
+	"udit.ca/base-cli/output"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/render"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/render"
 )
 
 var ladderColumns = []output.Column{

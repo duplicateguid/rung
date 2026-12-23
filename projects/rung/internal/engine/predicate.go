@@ -3,8 +3,8 @@ package engine
 import (
 	"slices"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/rules"
 )
 
 // evaluate reports whether the descriptor satisfies the predicate. An empty all is true and an empty any is

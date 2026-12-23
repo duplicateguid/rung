@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/model"
 )
 
 // pageRate is a row of Anthropic's model pricing table, in its column order: base input, 5-minute cache writes,
