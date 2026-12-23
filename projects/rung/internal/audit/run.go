@@ -13,8 +13,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/env"
-	"github.com/duplicateguid/rung/projects/rung/internal/github"
+	"udit.ca/rung/internal/env"
+	"udit.ca/rung/internal/github"
 )
 
 // EnvCopilotSession is the variable GitHub Copilot sets to the running session's id.

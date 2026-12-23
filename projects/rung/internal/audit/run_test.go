@@ -11,7 +11,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/github"
+	"udit.ca/rung/internal/github"
 )
 
 const (

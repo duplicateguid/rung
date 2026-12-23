@@ -6,7 +6,7 @@ import (
 	"os"
 	"os/signal"
 
-	"github.com/duplicateguid/rung/projects/rung/cmd"
+	"udit.ca/rung/cmd"
 )
 
 func main() {

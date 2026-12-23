@@ -8,13 +8,13 @@ import (
 	"path/filepath"
 	"time"
 
-	basecli "github.com/duplicateguid/base-cli/projects/base-cli"
-	"github.com/duplicateguid/base-cli/projects/base-cli/output"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	basecli "udit.ca/base-cli"
+	"udit.ca/base-cli/output"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/audit"
-	"github.com/duplicateguid/rung/projects/rung/internal/env"
+	"udit.ca/rung/internal/audit"
+	"udit.ca/rung/internal/env"
 )
 
 const (

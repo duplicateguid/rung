@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duplicateguid/rung/projects/rung/cmd"
+	"udit.ca/rung/cmd"
 )
 
 func TestRunPrintsVersion(t *testing.T) {

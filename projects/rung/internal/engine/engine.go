@@ -12,8 +12,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/rules"
 )
 
 // ErrNoRuleMatched is returned when no rule matches a descriptor: the rules need a catch-all rule.

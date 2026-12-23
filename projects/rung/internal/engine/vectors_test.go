@@ -12,8 +12,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/rules"
 )
 
 const (

@@ -2,7 +2,6 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited]
     paths-ignore:
       - 'docs/**'
       - '*.md'
@@ -18,37 +17,102 @@ permissions:
   contents: read
 
 jobs:
-  commitlint:
-    name: Conventional commits
-    if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/commitlint.yaml
-    permissions:
-      contents: read
-      pull-requests: read
+  # Golem builds every release file on Linux, so this checks on the other systems
+  # that rung runs there. The file lock is the one part written per system.
+  native:
+    name: Check on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, macos-15-intel]
+    defaults:
+      run:
+        shell: bash
+        working-directory: projects/rung
+    env:
+      RUNG_NO_UPDATE_CHECK: '1'
+      RUNG_NO_SKILL_REFRESH: '1'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: projects/rung/go.mod
+          cache-dependency-path: |
+            projects/rung/go.mod
+            projects/rung/go.sum
+      - name: Test the file lock
+        run: go test -run '^TestLock' ./internal/skill
+      - name: Run rung
+        run: |
+          go run . ladder
+          echo '{"id":"B1","work_kind":"explore","writes_code":false,"verifier":"human_read","spec_precision":"clear",
+            "novelty":"adapt_pattern","risk_domains":[],"independent_seams":1,"est_context_tokens":15000,"depth":0,
+            "attempt":0}' | go run . select
 
-  version:
-    name: Version bump
-    if: github.event_name == 'pull_request' && github.base_ref == 'main'
-    uses: ./.github/workflows/version_check.yaml
+  # `gol build projects`, which runs build-projects in Taskfile.yml. On main it
+  # also publishes the release of the version in version.yaml.
+  ci:
+    needs: native
+    uses: duplicateguid/golem/.github/workflows/golem-ci.yaml@v1
+    # GitHub wants the full list. Each job inside takes only what it needs.
     permissions:
-      contents: read
+      actions: write
+      contents: write
+      packages: write
+      pages: write
+      id-token: write
+    with:
+      docs: false # docs.yaml builds the site
+      # `rung update` downloads these names; see releaseAssetName in base-cli's updater.
+      release-files: |
+        artifacts/projects/rung/rung
+        artifacts/projects/rung/rung.exe
+        artifacts/projects/rung/rung-darwin-arm64
+        artifacts/projects/rung/rung-darwin-amd64
 
-  test:
-    name: Test
-    uses: ./.github/workflows/test.yaml
-    permissions:
-      contents: read
-
-  build:
-    name: Build
-    uses: ./.github/workflows/build.yaml
-    permissions:
-      contents: read
-
-  publish_release:
-    name: Publish release
-    needs: [test, build]
+  # Go finds a module in a subdirectory by tags prefixed with that directory.
+  tag:
+    name: Tag the Go module
+    needs: ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/publish_release.yaml
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
+    steps:
+      - name: Check out version.yaml
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: /version.yaml
+          sparse-checkout-cone-mode: false
+      - name: Create the tag, unless this version has one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          number() { sed -n "s/^$1: *\([0-9][0-9]*\) *$/\1/p" version.yaml; }
+          version="$(number major).$(number minor).$(number patch)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::cannot read version.yaml"; exit 1; }
+          tag="projects/rung/v$version"
+          refs="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')"
+          if grep -qxF "refs/tags/$tag" <<<"$refs"; then
+            echo "::notice::$tag already exists; raise version.yaml to release."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA"
+
+  # Last, so that every job above has a time. It also runs after a failure.
+  stats:
+    needs: [native, ci, tag]
+    if: ${{ !cancelled() }}
+    uses: duplicateguid/golem/.github/workflows/golem-stats.yaml@v1
+    permissions:
+      contents: write
+      actions: read

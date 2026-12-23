@@ -10,7 +10,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/model"
 )
 
 // rulesWire is Rules without its unmarshal methods.

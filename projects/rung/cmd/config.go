@@ -8,14 +8,14 @@ import (
 	"os"
 	"regexp"
 
-	"github.com/duplicateguid/base-cli/projects/base-cli/config"
-	"github.com/duplicateguid/base-cli/projects/base-cli/output"
 	"github.com/spf13/cobra"
 	"go.yaml.in/yaml/v3"
+	"udit.ca/base-cli/config"
+	"udit.ca/base-cli/output"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
-	"github.com/duplicateguid/rung/projects/rung/internal/schemagen"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/rules"
+	"udit.ca/rung/internal/schemagen"
 )
 
 const (

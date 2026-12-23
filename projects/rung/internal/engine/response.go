@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/rules"
 )
 
 // buildResponse turns the final result into the response. effort is the user's effort override, if any.

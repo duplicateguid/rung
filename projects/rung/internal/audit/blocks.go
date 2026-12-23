@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/model"
 )
 
 // ParseBlocks decodes a plan's blocks file: a JSON array of descriptors. Fields a coordinator adds to the file

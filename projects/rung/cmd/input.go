@@ -8,13 +8,13 @@ import (
 	"os"
 	"strings"
 
-	basecli "github.com/duplicateguid/base-cli/projects/base-cli"
-	"github.com/duplicateguid/base-cli/projects/base-cli/config"
+	basecli "udit.ca/base-cli"
+	"udit.ca/base-cli/config"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/engine"
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/render"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"udit.ca/rung/internal/engine"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/render"
+	"udit.ca/rung/internal/rules"
 )
 
 // errUserConfig reports a user config file that cannot be looked at.

@@ -3,9 +3,9 @@ package cmd
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/env"
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
-	"github.com/duplicateguid/rung/projects/rung/internal/target"
+	"udit.ca/rung/internal/env"
+	"udit.ca/rung/internal/rules"
+	"udit.ca/rung/internal/target"
 )
 
 const (

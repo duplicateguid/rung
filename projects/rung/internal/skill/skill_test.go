@@ -17,8 +17,8 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/env"
-	"github.com/duplicateguid/rung/projects/rung/internal/target"
+	"udit.ca/rung/internal/env"
+	"udit.ca/rung/internal/target"
 )
 
 const (

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/model"
 )
 
 // Coordinator is the session whose spawns are audited.

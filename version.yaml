@@ -1,1 +1,4 @@
-version: 0.5.2
+major: 0
+minor: 5
+patch: 3
+tagPrefix: v

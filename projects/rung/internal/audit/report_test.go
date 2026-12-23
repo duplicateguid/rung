@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/model"
 )
 
 const tolerance = 1e-9

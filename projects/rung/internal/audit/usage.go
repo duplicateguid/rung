@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/rules"
+	"udit.ca/rung/internal/rules"
 )
 
 // Tally sums the usage of some calls.

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/model"
 )
 
 // Source is the agent tool whose session logs a record came from.

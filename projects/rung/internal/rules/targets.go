@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/model"
 )
 
 // Target is the model-family mapping of one agent tool. The ladder and rules stay shared by every tool; a family a

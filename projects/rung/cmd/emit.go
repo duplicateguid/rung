@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/duplicateguid/base-cli/projects/base-cli/output"
-	"github.com/duplicateguid/base-cli/projects/base-cli/ui"
 	"github.com/spf13/cobra"
+	"udit.ca/base-cli/output"
+	"udit.ca/base-cli/ui"
 )
 
 const (

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/model"
 )
 
 // RootPath prefixes every rules validation path, e.g. "rules.ladder.P0.escalates_to".

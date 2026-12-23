@@ -42,7 +42,7 @@ The binaries are not signed, so macOS and Windows may block or warn about one do
 Or build it with Go (such a build reports `dev` and does not update itself):
 
 ```sh
-go install github.com/duplicateguid/rung/projects/rung@latest
+go install udit.ca/rung@latest
 ```
 
 A release binary checks for a newer release once a day and installs it, using your `gh` login. Set

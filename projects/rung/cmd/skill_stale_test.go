@@ -9,9 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
-	"github.com/duplicateguid/rung/projects/rung/internal/schemagen"
-	"github.com/duplicateguid/rung/projects/rung/internal/skill"
+	"udit.ca/rung/internal/model"
+	"udit.ca/rung/internal/schemagen"
+	"udit.ca/rung/internal/skill"
 )
 
 // These tests keep the skill in step with the CLI and the request schema.

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/audit"
+	"udit.ca/rung/internal/audit"
 )
 
 // linkReadBytes is how much of a child's log is searched for its coordinator's id.

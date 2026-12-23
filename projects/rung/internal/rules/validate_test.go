@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/model"
+	"udit.ca/rung/internal/model"
 )
 
 func mustRule(t *testing.T, r *Rules, id string) *Rule {

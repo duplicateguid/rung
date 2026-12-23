@@ -13,8 +13,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/duplicateguid/rung/projects/rung/internal/env"
-	"github.com/duplicateguid/rung/projects/rung/internal/target"
+	"udit.ca/rung/internal/env"
+	"udit.ca/rung/internal/target"
 )
 
 //go:embed SKILL.md
