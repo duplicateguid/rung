@@ -137,7 +137,7 @@ was created after the coordinator. Usage of a session comes from its own log, el
 
 ## Development
 
-Requires Go 1.27.4 (see `mise.toml`) and [Task](https://taskfile.dev).
+Requires Go 1.27.5 (see `mise.toml`) and [Task](https://taskfile.dev).
 The Go module is in `projects/rung/`; run `task` from the repository root.
 
 ```sh
