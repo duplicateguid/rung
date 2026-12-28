@@ -5,6 +5,8 @@
   </picture>
 </p>
 
+https://github.com/user-attachments/assets/1b9aaf0a-6220-4db8-a94f-c670da382323
+
 <p align="center">
   <a href="https://github.com/duplicateguid/rung/tree/golem-stats"><img src="https://github.com/duplicateguid/rung/raw/golem-stats/stats.svg" alt="Builds of rung in the last 30 days"></a>
 </p>
