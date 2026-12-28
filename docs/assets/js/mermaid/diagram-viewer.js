@@ -1,16 +1,16 @@
 /* Diagram viewer: renders figure.diagram-viewer elements produced by
-   layouts/_markup/render-codeblock-mermaid.html with Mermaid + svg-pan-zoom. */
+   layouts/docs/_markup/render-codeblock-mermaid.html with Mermaid + svg-pan-zoom. */
 (function () {
     "use strict";
 
-    var COLOR_ATTR = "data-color"; // E25DX: <html data-color="light|dark">
+    var DARK_ATTR = "data-dark-mode"; // The theme sets it on <html> in dark mode only.
     var HEIGHT_PATTERN = /^\d+(\.\d+)?(px|vh|rem|em)$/;
     var ZOOM_STEP = 1.25;
     var PAN_STEP = 40;
     var rendered = [];
 
     function isDark() {
-        return document.documentElement.getAttribute(COLOR_ATTR) === "dark";
+        return document.documentElement.hasAttribute(DARK_ATTR);
     }
 
     function initMermaid() {
@@ -212,7 +212,7 @@
         new MutationObserver(function () {
             initMermaid();
             rendered.forEach(render);
-        }).observe(document.documentElement, { attributes: true, attributeFilter: [COLOR_ATTR] });
+        }).observe(document.documentElement, { attributes: true, attributeFilter: [DARK_ATTR] });
     }
 
     function watchFullscreen() {
