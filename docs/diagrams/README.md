@@ -47,7 +47,7 @@ public GitHub repository. Put the evidence in the node's `detail` instead.
 ```
 
 Optional `height` (default `85vh`) and `link` (text of the full-screen link). The shortcode is
-`docs/layouts/_shortcodes/archify.html`. It frames the built page in an iframe, with an "Open full screen" link and,
+`docs/layouts/shortcodes/archify.html`. It frames the built page in an iframe, with an "Open full screen" link and,
 without JavaScript, a link to the page. An Archify page is a whole document with its own global CSS and scripts, so it
 is framed rather than inlined.
 
