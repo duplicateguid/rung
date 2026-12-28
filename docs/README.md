@@ -26,9 +26,11 @@ change.
 |---|---|
 | `hugo.toml` | Site config: title, description, menu, theme module import |
 | `content/docs/` | Documentation pages, in Markdown |
+| `layouts/docs/_markup/render-codeblock-mermaid.html` | Renders a `mermaid` code block as a diagram with zoom, pan and full screen |
 | `layouts/shortcodes/archify.html` | Embeds an Archify diagram built into `static/diagrams/<name>/` |
 | `diagrams/`, `static/diagrams/` | Archify diagram sources and the built pages |
 | `assets/logo-light.svg`, `assets/logo-dark.svg` | The logo the repository's `README.md` shows |
+| `assets/css/custom.css` | Styles for the Mermaid viewer and the Archify frames, on top of the theme's |
 | `assets/js/mermaid/` | Self-hosted Mermaid and its viewer (see its README) |
 
 `/` redirects to `/docs/`.

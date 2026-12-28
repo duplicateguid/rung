@@ -15,7 +15,8 @@
   (?theme=) and the script below posts theme changes to it; the page side of
   that handshake is docs/diagrams/theme-sync.js. Both ends check the origin.
 
-  Adapted for E25DX, which marks the theme with <html data-color="light|dark">.
+  The theme marks dark mode with a data-dark-mode attribute on <html>, and light
+  mode by its absence.
 
   The URLs are relative to the calling page, so they resolve under any Pages
   base path. Keyboard handlers inside the page only see keys once the iframe
@@ -39,13 +40,17 @@
     style="height: {{ $height | safeCSS }};"></iframe>
   <noscript><p>The interactive diagram needs JavaScript. <a href="{{ $src }}">Open the diagram on its own page</a>, where it works without the docs site.</p></noscript>
 </div>
-{{- if not (.Page.Scratch.Get "archify-theme-script") -}}
-{{- .Page.Scratch.Set "archify-theme-script" true -}}
+{{- /* The first embed of a page writes the script. The store keeps which embed that was, because it outlives a rebuild
+       under `hugo server`, where the same embed has to write the script again. */ -}}
+{{- $scriptKey := "archify-theme-script" -}}
+{{- $id := string .Ordinal -}}
+{{- if eq (.Page.Store.Get $scriptKey | default $id) $id -}}
+{{- .Page.Store.Set $scriptKey $id -}}
 <script>
 (function () {
   var root = document.documentElement;
   var target = window.location.origin === 'null' ? '*' : window.location.origin;
-  function theme() { return root.getAttribute('data-color') === 'dark' ? 'dark' : 'light'; }
+  function theme() { return root.hasAttribute('data-dark-mode') ? 'dark' : 'light'; }
   function themed(base) {
     var url = new URL(base, window.location.href);
     url.searchParams.set('theme', theme());
@@ -71,7 +76,7 @@
         link.href = themed(frame.getAttribute('data-src'));
         post(frame);
       });
-    }).observe(root, { attributes: true, attributeFilter: ['data-color'] });
+    }).observe(root, { attributes: true, attributeFilter: ['data-dark-mode'] });
   }
   // The script sits after the first embed; later embeds are not parsed yet.
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
