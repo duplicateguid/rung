@@ -1,5 +1,8 @@
 ---
 title: "Overview"
+description: "What rung does and where to read about it."
+icon: "home"
+weight: 1
 ---
 
 rung is a command-line tool, written in Go, that selects the model family and effort for a unit of delegated work, and
@@ -14,17 +17,17 @@ change them and check a change.
 | --- | --- |
 | [Getting started](getting-started.md) | install rung and run it |
 | [Commands](commands.md) | see every command, flag and exit code |
-| [Selection criteria](selection-criteria.md) | learn the ladder, the ordered rules, overrides, escalation and review |
-| [Rationale](rationale.md) | understand why the default rules look the way they do |
-| [Worked examples](worked-examples.md) | see descriptors go in and selections come out |
-| [Request and response reference](schema.md) | fill in a descriptor and read a response |
-| [Config reference](config.md) | read the sections of the rules file |
-| [Changing the rules](changing-the-rules.md) | write your own config and check it |
+| [Selection criteria](selection/selection-criteria.md) | learn the ladder, the ordered rules, overrides, escalation and review |
+| [Rationale](selection/rationale.md) | understand why the default rules look the way they do |
+| [Worked examples](selection/worked-examples.md) | see descriptors go in and selections come out |
+| [Request and response reference](reference/schema.md) | fill in a descriptor and read a response |
+| [Config reference](reference/config.md) | read the sections of the rules file |
+| [Changing the rules](reference/changing-the-rules.md) | write your own config and check it |
 | [Use cases](use-cases/_index.md) | follow one scenario at a time: risky code, the review loop, debugging, reviews, added blocks |
-| [Audit](audit.md) | compare what was spawned with what was selected, price the calls and keep one comment on the pull request up to date |
+| [Audit](audit/_index.md) | compare what was spawned with what was selected, price the calls and keep one comment on the pull request up to date |
 
-The audit has two further pages: [the close-out audit run](audit-run.md) (detection, the readiness gate, the comment) and
-[the adherence report](audit-report.md) (matching, verdicts, cost, pull-request scope).
+The audit has two further pages: [the close-out audit run](audit/audit-run.md) (detection, the readiness gate, the comment) and
+[the adherence report](audit/audit-report.md) (matching, verdicts, cost, pull-request scope).
 
 ## The idea in a minute
 
@@ -33,6 +36,6 @@ cheapest profile whose failure is cheap to detect, escalate one rung on evidence
 raise effort. Work with no automatic verifier, or in a domain where mistakes are silent, gets an independent review.
 
 Selection is one function of the descriptor: the first matching rule wins, then an optional user override, and on a retry
-the result steps up the ladder. Last, a [target](selection-criteria.md#targets) maps families the spawning tool cannot
+the result steps up the ladder. Last, a [target](selection/selection-criteria.md#targets) maps families the spawning tool cannot
 run, such as `mai` in Claude Code, onto ones it can. The schemas in [`schemas/`](https://github.com/duplicateguid/rung/tree/main/schemas) describe the request, the response and the
 config file; `rung schema` prints them.

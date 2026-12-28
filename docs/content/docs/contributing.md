@@ -1,5 +1,8 @@
 ---
 title: "Contributing"
+description: "Build, test and change rung."
+icon: "group"
+weight: 500
 ---
 
 ## Build and test
@@ -28,7 +31,7 @@ task docs:build   # build to docs/public; fails on any warning
 ```
 
 Pages are Markdown files under `docs/content/docs/`. The sidebar follows the folders there and each page's `weight`.
-Link to another page by its file name (`[config](config.md)`). A build adds a line to `docs/go.mod`; do not commit it.
+Link to another page by the relative path to its file (`[config](reference/config.md)`). A build adds a line to `docs/go.mod`; do not commit it.
 See `docs/README.md` for more.
 
 ## Releases

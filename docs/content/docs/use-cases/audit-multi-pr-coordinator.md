@@ -1,9 +1,12 @@
 ---
 title: "Auditing a multi-PR coordinator"
+description: "One audit per pull request, and how to read the comment rounds."
+icon: "account_tree"
+weight: 360
 ---
 
 One coordinator session can drive more than one pull request, for example a feature split into two integration
-branches. The [audit](../audit.md) is per pull request, not per coordinator, so each pull request gets its own run
+branches. The [audit](../audit/_index.md) is per pull request, not per coordinator, so each pull request gets its own run
 and its own comment.
 
 ## Running it per pull request

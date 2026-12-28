@@ -1,5 +1,8 @@
 ---
 title: "The close-out audit run"
+description: "Detection, the readiness gate and the pull request comment."
+icon: "play_circle"
+weight: 410
 ---
 
 `rung audit` gates a pull request, builds the [adherence report](audit-report.md) and keeps one comment on the pull

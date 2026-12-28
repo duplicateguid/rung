@@ -35,10 +35,12 @@ change.
 
 ## Writing pages
 
-- Start each page with front matter holding its `title`; the theme renders the title as the page heading, so the
-  Markdown starts at `##`.
+- Start each page with front matter holding its `title`, a one-line `description`, an `icon` (a Google Material icon
+  name) and a `weight`; the theme renders the title as the page heading, so the Markdown starts at `##`.
 - A page gets into the sidebar by where its file is: the sidebar follows the folders under `content/docs/`, and the
-  `weight` in a page's front matter orders it among its siblings.
+  `weight` in a page's front matter orders it among its siblings. A folder is a section, described by its `_index.md`.
+- Keep weights unique across the whole of `content/docs/`, in sidebar order: the previous and next links sort all
+  pages by weight, whichever folder they are in.
 - Link to another page by its file, relative to the current one: `[config](config.md#targets)`. Links then work on
   GitHub and on the site.
 - Link to files outside `docs/` with a full GitHub URL.
