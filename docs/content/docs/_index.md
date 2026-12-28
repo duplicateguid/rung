@@ -2,7 +2,8 @@
 title: "Overview"
 ---
 
-rung selects the model family and effort for a unit of delegated work, and audits what a coordinator actually spawned.
+rung is a command-line tool, written in Go, that selects the model family and effort for a unit of delegated work, and
+audits what a coordinator actually spawned, in Claude Code or GitHub Copilot.
 You describe a block (what kind of work it is, how well it is specified, how it is verified, what could go wrong), and
 `rung select` answers with a profile, a pattern and the reason. The rules that decide are data, so you can read them,
 change them and check a change.
@@ -20,7 +21,7 @@ change them and check a change.
 | [Config reference](config.md) | read the sections of the rules file |
 | [Changing the rules](changing-the-rules.md) | write your own config and check it |
 | [Use cases](use-cases/_index.md) | follow one scenario at a time: risky code, the review loop, debugging, reviews, added blocks |
-| [Audit](audit.md) | compare what was spawned with what was selected |
+| [Audit](audit.md) | compare what was spawned with what was selected, price the calls and keep one comment on the pull request up to date |
 
 The audit has two further pages: [the close-out audit run](audit-run.md) (detection, the readiness gate, the comment) and
 [the adherence report](audit-report.md) (matching, verdicts, cost, pull-request scope).
