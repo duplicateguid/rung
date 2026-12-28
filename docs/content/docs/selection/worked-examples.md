@@ -1,11 +1,14 @@
 ---
 title: "Worked examples"
+description: "Descriptors going in and selections coming out."
+icon: "science"
+weight: 130
 ---
 
 Every command and output on this page was produced by running `rung` (the built-in rules) on the descriptor shown.
 Descriptors are invented. `rung select` prints the whole response; the examples below use `--fields` to keep the
 interesting part, and `rung table` and `rung plan` to show many blocks at once. The [request and response
-reference](schema.md) describes every field.
+reference](../reference/schema.md) describes every field.
 
 ## A full example
 
@@ -103,7 +106,7 @@ rung table --file scenarios.json
 | novel-heuristic | single | child_session | local | P4M | opus | medium | yes | review_loop | R7.3 |
 
 Those are the 17 scenarios of [selection criteria](selection-criteria.md#r4-critical-and-ordinary-risk-certain-and-uncertain-blocks),
-in order. The [use cases](use-cases/_index.md) show the descriptor and the output of each, grouped by what they teach.
+in order. The [use cases](../use-cases/_index.md) show the descriptor and the output of each, grouped by what they teach.
 The same command with `--fields` keeps the columns you name:
 
 ```sh

@@ -1,5 +1,8 @@
 ---
 title: "Reviews and other paths"
+description: "Reviews, decomposition, overrides and unverified work."
+icon: "rate_review"
+weight: 340
 ---
 
 Reviews are blocks too: they get a descriptor and a selection. These paths are not affected by the risk rules.

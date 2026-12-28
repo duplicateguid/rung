@@ -1,5 +1,8 @@
 ---
 title: "The adherence report"
+description: "How spawns are matched to blocks, the verdicts, the cost model and the scope."
+icon: "assessment"
+weight: 420
 ---
 
 The report `rung audit` builds compares what a coordinator session spawned with what the selector expects for every block of
@@ -35,7 +38,7 @@ malformed blocks file.
 
 The expected pairs of a block are every (family, effort) the selector allows: the block's own pair, its review
 policy's reviewer and fixer or the independent reviewer the rules pick, or a review loop's coordinator and steps.
-They are mapped by the [target](selection-criteria.md#targets) named after the session's source, `claude` or
+They are mapped by the [target](../selection/selection-criteria.md#targets) named after the session's source, `claude` or
 `copilot`, when the rules define it: a Claude Code spawn on haiku for a P1 block is expected, while a Copilot session
 still expects mai. The environment and `--target` play no part.
 Each used pair is:

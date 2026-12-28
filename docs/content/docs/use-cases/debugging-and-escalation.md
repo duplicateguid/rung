@@ -1,5 +1,8 @@
 ---
 title: "Debugging and escalation"
+description: "Debug blocks, escalation after failed attempts, and loops that already ran."
+icon: "bug_report"
+weight: 330
 ---
 
 ## 7. Debug with a risk domain follows R4

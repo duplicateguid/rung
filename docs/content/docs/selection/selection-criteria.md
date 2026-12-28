@@ -1,12 +1,15 @@
 ---
 title: "Selection criteria"
+description: "The profile ladder, the ordered rules, the user override, escalation and review."
+icon: "checklist"
+weight: 110
 ---
 
 `rung select` turns a block descriptor (what a unit of work is) into a response (which model family and effort should
 do it, and how). This page lists the ladder, the ordered rules, the user override, escalation and review. The rules
-are data: they come from the [config](config.md), and the default rules are
+are data: they come from the [config](../reference/config.md), and the default rules are
 [`default.yaml`](https://github.com/duplicateguid/rung/blob/main/projects/rung/internal/rules/default.yaml), which this page follows. [Rationale](rationale.md)
-explains why they look this way; [Worked examples](worked-examples.md) and the [use cases](use-cases/_index.md) run
+explains why they look this way; [Worked examples](worked-examples.md) and the [use cases](../use-cases/_index.md) run
 them.
 
 ## Profile ladder
@@ -25,7 +28,7 @@ A profile is a named pair of model family and effort. `rung ladder` prints the l
 | P4 | Reason | opus | high | human | Security review, review of risky blocks, and the review step of the loop. |
 
 The response names a model family, never a concrete model id: `model_id` is always `null`, and whoever spawns the
-worker resolves the family to a model. The names above are the defaults; a [config](config.md) can change any row.
+worker resolves the family to a model. The names above are the defaults; a [config](../reference/config.md) can change any row.
 `mai` is a GitHub Copilot family; under the `claude` [target](#targets) P1 and P2L run on haiku instead.
 
 **P4 is the ceiling, and it is reserved for judgment.** There is no frontier profile, and `xhigh` and `max` are never
@@ -141,22 +144,22 @@ R4 splits code-writing blocks that carry a risk domain on the domain and on whet
 The response echoes the three inputs that decided the result (novelty, spec precision, verifier) in its rationale,
 so a reviewer can challenge a descriptor that claimed certainty it did not have.
 
-The scenarios below each have a descriptor and a real output in the [use cases](use-cases/_index.md).
+The scenarios below each have a descriptor and a real output in the [use cases](../use-cases/_index.md).
 
 | # | Scenario | Rule | Result |
 | --- | --- | --- | --- |
-| 1 | Any critical domain, any certainty | `R4a` | Review loop ([risky code](use-cases/risky-code.md)) |
+| 1 | Any critical domain, any certainty | `R4a` | Review loop ([risky code](../use-cases/risky-code.md)) |
 | 2 | Ordinary risk domain only, uncertain (novel, partial spec or weak verifier) | `R4a` | Review loop |
 | 3 | Ordinary risk domain only, certain | `R4b` | Single plus review: Sonnet at high implements, Opus at high reviews, Sonnet at medium fixes; the loop after 2 unresolved fix rounds |
 | 4 | Critical and ordinary domains together | `R4a` | Treated as critical |
-| 5 | Review loop, novel block | `R4a` | The implement step runs at Opus-medium ([review loop](use-cases/review-loop.md)) |
+| 5 | Review loop, novel block | `R4a` | The implement step runs at Opus-medium ([review loop](../use-cases/review-loop.md)) |
 | 6 | Review loop, block that is not novel | `R4a` | The implement step runs at Opus-low |
-| 7 | Debug with a risk domain | `R4a` | R4 matches before R6, so scenarios 1 to 4 apply ([debugging](use-cases/debugging-and-escalation.md)) |
+| 7 | Debug with a risk domain | `R4a` | R4 matches before R6, so scenarios 1 to 4 apply ([debugging](../use-cases/debugging-and-escalation.md)) |
 | 8 | Debug, no risk, no repro | `R6.2` | Review loop |
 | 9 | Debug, no risk, failing repro | `R6.1` | A single Sonnet-high worker, no mandatory review |
 | 10 | Code-writing block escalated by R0 into P4 | `R0` | Review loop |
 | 11 | Review loop already run | `R0` | Human; no further model |
-| 12 | Security review | `R3.2` | Opus-high ([reviews](use-cases/reviews-and-unchanged-paths.md)) |
+| 12 | Security review | `R3.2` | Opus-high ([reviews](../use-cases/reviews-and-unchanged-paths.md)) |
 | 13 | Review of a block with a risk domain | `R3.3` | Opus-high |
 | 14 | Review of a block without a risk domain | `R3.4` | Opus-medium |
 | 15 | `decompose` sub-coordinator | `R2` | Sonnet-medium (P2) |
@@ -182,7 +185,7 @@ retry, R0 steps up from the overridden result, so the override is never re-appli
 `pattern = decompose` combined with `profile` or `effort` is **rejected** (exit 2); neither request is silently
 discarded. `pattern = single` combined with `profile` or `effort` is allowed.
 
-Overrides are only ever set because a person asked. The adherence [audit](audit.md) takes the recorded ones with
+Overrides are only ever set because a person asked. The adherence [audit](../audit/_index.md) takes the recorded ones with
 `--overrides`, so a justified deviation is not reported as a mismatch.
 
 ## Execution location
@@ -196,11 +199,11 @@ Everything else (`review_loop`, `decompose`, task agents, P3 and above) is `loca
 ## Targets
 
 Not every agent tool can spawn every family: Claude Code cannot spawn `mai`. Rather than a ladder per tool, the rules
-keep one ladder and map families per tool with the `targets` section of the [config](config.md#targets). The
+keep one ladder and map families per tool with the `targets` section of the [config](../reference/config.md#targets). The
 built-in `claude` target maps `mai` to `haiku`; the `copilot` target maps nothing.
 
 The target is `--target`, else `RUNG_TARGET`, else the tool rung runs inside (`CLAUDECODE=1` is `claude`, a set
-`COPILOT_AGENT_SESSION_ID` is `copilot`), else none; [commands](commands.md#targets) has the details. The mapping is the
+`COPILOT_AGENT_SESSION_ID` is `copilot`), else none; [commands](../commands.md#targets) has the details. The mapping is the
 last step:
 
 1. The rules, the user override (U0) and escalation (R0) select as described above, with the ladder's own families.
@@ -211,7 +214,7 @@ last step:
 
 When the block's own family changes, the response keeps the family the rules chose in `selected_family`, names the
 target in `target`, and the rationale says what runs instead. Without a target neither field appears, and the response
-is the one described in [schema](schema.md#response). `rename.json` is a mechanical edit, which R5 sends to P1:
+is the one described in [schema](../reference/schema.md#response). `rename.json` is a mechanical edit, which R5 sends to P1:
 
 ```json
 {"id": "rename-fields", "work_kind": "mechanical_edit", "writes_code": true, "needs_code_understanding": false,
@@ -254,7 +257,7 @@ CLAUDECODE=1 rung select --fields model_family,selected_family,target < rename.j
 {"model_family":"haiku","selected_family":"mai","target":"claude"}
 ```
 
-The [audit](audit-report.md#verdicts) applies the target named after each session's source, so a Claude Code spawn on
+The [audit](../audit/audit-report.md#verdicts) applies the target named after each session's source, so a Claude Code spawn on
 haiku for a P1 block is what it expects.
 
 ## Effort by kind of work
@@ -306,13 +309,13 @@ never removes a review the re-evaluated rule demands. A separate review pass is 
 - otherwise: R3.4, P4M.
 
 It runs after the block's pull request is merged, on the integration branch, not as a gate before the merge; its
-findings become [added blocks](use-cases/added-blocks.md) at `attempt: 0`. For R4b and `review_loop` blocks the review
+findings become [added blocks](../use-cases/added-blocks.md) at `attempt: 0`. For R4b and `review_loop` blocks the review
 inside the block, finished before the pull request is ready, is the "plus review", and no second review is scheduled.
 
 ## Changing the default of a profile
 
 Each profile is a one-row change to the `ladder` section with no rule changes; see
-[changing the rules](changing-the-rules.md).
+[changing the rules](../reference/changing-the-rules.md).
 
 ## Known gaps
 

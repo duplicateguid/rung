@@ -1,5 +1,8 @@
 ---
 title: "Use cases"
+description: "Scenarios, each with a descriptor and the output rung produced for it."
+icon: "work"
+weight: 300
 ---
 
 Each scenario below has a descriptor and the output `rung` produced for it with the built-in rules. The descriptors
@@ -16,4 +19,4 @@ fields a page is about, and `rung select` prints the whole response when it is n
 | [Auditing a multi-PR coordinator](audit-multi-pr-coordinator.md) | One audit per pull request; reading the comment rounds |
 
 The scenario numbers are those of the table in
-[selection criteria](../selection-criteria.md#r4-critical-and-ordinary-risk-certain-and-uncertain-blocks).
+[selection criteria](../selection/selection-criteria.md#r4-critical-and-ordinary-risk-certain-and-uncertain-blocks).

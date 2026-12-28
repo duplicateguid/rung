@@ -1,5 +1,8 @@
 ---
 title: "Changing the rules"
+description: "Write your own config and check it."
+icon: "edit"
+weight: 230
 ---
 
 All selection policy is data. Ordinary changes need no code change: write a config file, check it, and use it.
@@ -139,7 +142,7 @@ error: rules-unknown.yaml: rules: unexpected field 'bogus'; allowed fields: vers
 - **Change R4b's reviewer, fixer or round limit**: edit `rules` entry `R4b`, `then.review_policy`.
 - **Tune the R2 thresholds**: change the `independent_seams` and `est_context_tokens` values in **both** R2 and R2b.
 - **Force every block local**: set `execution.cloud_enabled` to `false`.
-- **Update prices for the audit**: edit `pricing`; see the [adherence report](audit-report.md#cost).
+- **Update prices for the audit**: edit `pricing`; see the [adherence report](../audit/audit-report.md#cost).
 
 The [config reference](config.md) lists every section.
 

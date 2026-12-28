@@ -1,9 +1,12 @@
 ---
 title: "The review loop"
+description: "The bounded implement, review and fix loop: its steps, limits and escalation."
+icon: "loop"
+weight: 320
 ---
 
 A block whose result is `review_loop` runs as a child session owned by a **sub-coordinator**, which runs a bounded
-implement, review and fix loop. The roles are separated on purpose (see [rationale](../rationale.md)).
+implement, review and fix loop. The roles are separated on purpose (see [rationale](../selection/rationale.md)).
 
 ## The steps
 
@@ -19,7 +22,7 @@ implement, review and fix loop. The roles are separated on purpose (see [rationa
   `human`. A loop is never retried as another loop.
 - The sub-coordinator opens the pull request only after a review accepts the work.
 
-The whole shape is the `patterns.review_loop` section of the [config](../config.md).
+The whole shape is the `patterns.review_loop` section of the [config](../reference/config.md).
 
 ## Novel versus not novel
 
@@ -131,7 +134,7 @@ rung select --fields id,rule,steps < s6.json
 ## In the plan
 
 `rung plan` renders one sub-coordinator section per loop block, generated from the descriptors. This is the section for
-the loop block of a small plan (the whole plan is on [worked examples](../worked-examples.md#a-plan)):
+the loop block of a small plan (the whole plan is on [worked examples](../selection/worked-examples.md#a-plan)):
 
 ```sh
 rung plan --file plan-loop.json

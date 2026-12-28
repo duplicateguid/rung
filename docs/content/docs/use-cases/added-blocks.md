@@ -1,5 +1,8 @@
 ---
 title: "Added blocks"
+description: "Review fixes, merges and re-runs added mid-flight."
+icon: "add_box"
+weight: 350
 ---
 
 Work that was not a row in the approved plan (review-fix rounds, merges, re-runs) is easy to spawn by hand on whatever
@@ -16,7 +19,7 @@ Any work not already in the plan must, **before it is spawned**:
    goes in the plan, and in the audit's `--overrides` file;
 4. be recorded with the resolved model, effort and rule.
 
-The [audit](../audit.md) reports any spawn with no matching block, and exits 1 until that is fixed or justified.
+The [audit](../audit/_index.md) reports any spawn with no matching block, and exits 1 until that is fixed or justified.
 
 | Added work | Descriptor | Usual result |
 | --- | --- | --- |

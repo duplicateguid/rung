@@ -1,9 +1,12 @@
 ---
 title: "Rationale"
+description: "Why the default rules look the way they do."
+icon: "lightbulb"
+weight: 120
 ---
 
 This page explains why the default rules look the way they do. The rules themselves are in
-[selection criteria](selection-criteria.md); worked scenarios are in the [use cases](use-cases/_index.md).
+[selection criteria](selection-criteria.md); worked scenarios are in the [use cases](../use-cases/_index.md).
 
 ## Cost is context times calls times retries
 
@@ -23,7 +26,7 @@ opposite directions:
 
 - **Mistakes in `security`, `auth`, `crypto` and `secrets` are silent.** Tests rarely catch them, so the only defence
   is independent review of a careful implementation. These are the **critical domains**, and they *always* get the
-  [review loop](use-cases/review-loop.md) (R4a), however certain the block looks.
+  [review loop](../use-cases/review-loop.md) (R4a), however certain the block looks.
 - **Mistakes in `data_migration`, `billing`, `public_api`, `concurrency` and `infra_deploy` are usually caught by
   tests**, provided the block really is verifiable. A *certain* block (an exact or clear spec, a pattern to follow,
   `unit_tests` or stronger) in one of these domains is written by Sonnet at high effort and reviewed by Opus at high
@@ -31,7 +34,7 @@ opposite directions:
   net is missing, so it loops too.
 
 Descriptor honesty matters most here: calling a block certain moves it from the loop to R4b. The response echoes the
-three deciding inputs in its rationale, and the [audit](audit.md) is where a reviewer can challenge a claim.
+three deciding inputs in its rationale, and the [audit](../audit/_index.md) is where a reviewer can challenge a claim.
 
 ## Why a review loop rather than a bigger single model
 
@@ -67,11 +70,11 @@ request.
 
 Work added mid-flight (review fixes, merges, re-runs) is easy to spawn by hand on whatever model is to hand, and that is
 where cost drifts: P2-shaped work ends up on a strong model because nobody ran the selector. Review-fix, merge and
-rework blocks are real blocks; [added blocks](use-cases/added-blocks.md) shows the descriptors they get and the pairs
-that result. The [audit](audit.md) reports any spawn with no matching block.
+rework blocks are real blocks; [added blocks](../use-cases/added-blocks.md) shows the descriptors they get and the pairs
+that result. The [audit](../audit/_index.md) reports any spawn with no matching block.
 
 ## What these defaults do not claim
 
 The defaults change who writes the code and who reviews it. They do not guarantee that reviews pass first time, and the
 numbers in them (the decomposition thresholds, the loop cap, the scout profile) are starting points to tune from your
-own results. Change them in the [config](config.md).
+own results. Change them in the [config](../reference/config.md).

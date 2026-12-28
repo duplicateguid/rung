@@ -1,5 +1,8 @@
 ---
 title: "Getting started"
+description: "Install rung, run a first selection and install the skill."
+icon: "rocket_launch"
+weight: 10
 ---
 
 ## Install
@@ -67,7 +70,7 @@ rung ladder                     # each profile's model, effort and escalation
 rung audit --dry-run            # compare what was spawned with what was selected
 ```
 
-The [request and response reference](schema.md) explains every field, and the [worked examples](worked-examples.md)
+The [request and response reference](reference/schema.md) explains every field, and the [worked examples](selection/worked-examples.md)
 show descriptors going in and selections coming out.
 
 ## Teach an agent to use rung
@@ -85,5 +88,5 @@ Inside Claude Code or Copilot, `--target` can be left out. A newer `rung` rewrit
 ## Next
 
 - [Commands](commands.md) lists every command, flag and exit code.
-- [Selection criteria](selection-criteria.md) explains how a descriptor becomes a selection.
-- [Changing the rules](changing-the-rules.md) shows how to write and check your own config.
+- [Selection criteria](selection/selection-criteria.md) explains how a descriptor becomes a selection.
+- [Changing the rules](reference/changing-the-rules.md) shows how to write and check your own config.
