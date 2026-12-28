@@ -1,5 +1,8 @@
 ---
 title: "Commands"
+description: "Every command, flag and exit code."
+icon: "terminal"
+weight: 20
 ---
 
 | Command | Does |
@@ -12,14 +15,14 @@ title: "Commands"
 | `rung config init [--force]` | Writes the built-in rules to the user config file. |
 | `rung config path` | Prints where the user config file is read from. |
 | `rung config show [--rules path]` | Prints the rules in effect, as YAML. |
-| `rung audit ...` | Audits a coordinator session's spawns. `--dry-run` prints the comment, needs no `--pr` and skips the readiness gate. See [audit.md](audit.md) and [audit-run.md](audit-run.md). |
+| `rung audit ...` | Audits a coordinator session's spawns. `--dry-run` prints the comment, needs no `--pr` and skips the readiness gate. See [Audit](audit/_index.md) and [the close-out audit run](audit/audit-run.md). |
 | `rung skill install [--dir DIR \| --target name] [--dry-run] [--force]` | Writes the [agent skill](#skill) where an agent tool reads user skills. |
 | `rung skill show` | Prints the skill as `skill install` writes it. |
 | `rung version`, `update`, `completion`, `man`, `commands` | Version, self-update, shell completion, man page, command list. |
 
 ## Input
 
-A descriptor is described by `rung schema request`, and field by field in [schema.md](schema.md). `select` reads one object or an array from standard input, or
+A descriptor is described by `rung schema request`, and field by field in [schema.md](reference/schema.md). `select` reads one object or an array from standard input, or
 from `--file`, which must hold an array. `table` and `plan` need `--file`. Unknown fields are rejected, and an error
 names the JSON path of the problem, such as `$[3].user_override`.
 
@@ -54,7 +57,7 @@ have not changed. Its first line points editors with a YAML language server at t
 4. Otherwise there is no target, and nothing is mapped.
 
 A name given by the flag or the variable must be a target the rules define (`rename.json` is the descriptor in
-[selection criteria](selection-criteria.md#targets)):
+[selection criteria](selection/selection-criteria.md#targets)):
 
 ```sh
 rung select --target cursor < rename.json
@@ -65,7 +68,7 @@ error: --target: unknown target "cursor"; targets: claude, copilot
 # exit status 2
 ```
 
-A mapped response carries `target` and `selected_family` (see [selection criteria](selection-criteria.md#targets)), and
+A mapped response carries `target` and `selected_family` (see [selection criteria](selection/selection-criteria.md#targets)), and
 `table`, `plan` and `ladder` show a mapped family as `haiku (from mai)`, in the styled table as in markdown.
 
 ## Skill

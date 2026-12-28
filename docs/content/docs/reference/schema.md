@@ -1,5 +1,8 @@
 ---
 title: "Request and response reference"
+description: "The request and the response, field by field."
+icon: "data_object"
+weight: 210
 ---
 
 `rung select` reads a **request** (the block descriptor) and writes a **response**. Their shapes are JSON schemas,
@@ -34,7 +37,7 @@ fields. Every field must be answerable from the plan.
 | --- | --- | --- | --- |
 | `id` | string | required | The block id from the plan, such as `B3`. Echoed in the response. |
 | `work_kind` | `coordinate`, `review`, `security_review`, `explore`, `mechanical_edit`, `docs`, `implement`, `test`, `debug`, `plan` | required | The **hardest** kind present in the block. A block that implements and debugs is `debug`. |
-| `writes_code` | boolean | required | `true` if the block commits anything to a repository, **including documentation**: that makes it a `child_session` that opens a pull request. Explore, review and coordinate blocks whose artifacts stay in the session are `false`. A code-writing block with a risk domain is routed by R4a and R4b ([selection criteria](selection-criteria.md)). |
+| `writes_code` | boolean | required | `true` if the block commits anything to a repository, **including documentation**: that makes it a `child_session` that opens a pull request. Explore, review and coordinate blocks whose artifacts stay in the session are `false`. A code-writing block with a risk domain is routed by R4a and R4b ([selection criteria](../selection/selection-criteria.md)). |
 | `needs_code_understanding` | boolean | `true` | `false` only when the edit is correct without understanding semantics (a rename by tool, a move, a format, a version bump). Leave `true` when in doubt. |
 | `verifier` | `none` < `human_read` < `lint_build` < `unit_tests` < `failing_test_repro` < `integration_tests` | required | The strongest **automatic** check that will catch a wrong result. The order is `verifier_order` in the config, and rules compare with it. `human_read` means correctness is judged by reading. |
 | `spec_precision` | `exact`, `clear`, `partial`, `ambiguous` | required | `exact`: every change is named. `clear`: intent and acceptance are unambiguous. `partial`: the worker must fill gaps. `ambiguous`: the spec cannot be executed as written. |
@@ -61,7 +64,7 @@ resolves to the profile latest in `ladder_order` with that family and effort; an
 profile if it is in that family, otherwise uses the lowest profile of the family. If the family has no profile on the
 current ladder, reject the override and report it. That mapping is the caller's: the selector sees only `profile` and
 `effort`. An off-ladder effort has no retry path (`human`). The override rules are in
-[selection criteria](selection-criteria.md#u0-the-user-override-a-post-step); one rejection is worth knowing.
+[selection criteria](../selection/selection-criteria.md#u0-the-user-override-a-post-step); one rejection is worth knowing.
 
 ```sh
 rung select < override_both.json
@@ -79,9 +82,9 @@ A `plan` block with `writes_code: true`, or with `user_override.pattern: decompo
 | Field | Type or enum | Meaning |
 | --- | --- | --- |
 | `id` | string | Echo of the request `id`. |
-| `pattern` | `single`, `decompose`, `review_loop`, `refine_spec`, `human` | `single`: spawn one worker. `decompose`: spawn a P2 sub-coordinator. `review_loop`: spawn a sub-coordinator that runs the implement, review and fix loop ([review loop](use-cases/review-loop.md)). `refine_spec`: return to the coordinator, no worker. `human`: the ladder is exhausted, `attempt >= 3`, or an off-ladder override has nothing above it. |
+| `pattern` | `single`, `decompose`, `review_loop`, `refine_spec`, `human` | `single`: spawn one worker. `decompose`: spawn a P2 sub-coordinator. `review_loop`: spawn a sub-coordinator that runs the implement, review and fix loop ([review loop](../use-cases/review-loop.md)). `refine_spec`: return to the coordinator, no worker. `human`: the ladder is exhausted, `attempt >= 3`, or an off-ladder override has nothing above it. |
 | `profile` | `P0`, `P1`, `P2L`, `P2`, `P3`, `P3b`, `P4M`, `P4`, or `null` | The ladder rung; `null` for `refine_spec`, `human` and `review_loop` (the loop's rungs are in `coordinator` and `steps`). |
-| `model_family` | `haiku`, `mai`, `sonnet`, `opus`, or `null` | The family only, never a concrete model id. Which families exist is the `families` section of the config. Under a [target](selection-criteria.md#targets) it is the mapped family. |
+| `model_family` | `haiku`, `mai`, `sonnet`, `opus`, or `null` | The family only, never a concrete model id. Which families exist is the `families` section of the config. Under a [target](../selection/selection-criteria.md#targets) it is the mapped family. |
 | `model_id` | always `null` | Left for the caller to resolve from the live model list. |
 | `effort` | `low` to `max`, or `null` | The effort to pass. The ladder never yields `xhigh` or `max`; only `user_override.effort` can, clamped to the family's range. |
 | `loop_cap` | integer | Validation failures a worker may absorb before returning to the coordinator (default 2). |
@@ -89,7 +92,7 @@ A `plan` block with `writes_code: true`, or with `user_override.pattern: decompo
 | `next_on_failure` | profile, `review_loop`, `human`, or `null` | What `attempt + 1` would select: the profile's `escalates_to`, `review_loop` where a code-writing block would step into P4, or `human` for an off-ladder override or when `attempt + 1` reaches `max_attempt`. For `decompose` it is the escalated sub-coordinator profile. `null` for `refine_spec` and `human`. |
 | `unit` | `child_session`, `task_agent`, or `null` | Who runs the block. `child_session` for any block that writes code or documentation to a repository, for `coordinate` and `plan` work and for `decompose` and `review_loop` results; `task_agent` for read-only work. A plan in which a `writes_code` block is a `task_agent` is a defect. |
 | `pr_target` | string or `null` | The descriptor's `integration_branch`, or the placeholder `integration`, for a `child_session`; `null` for a `task_agent`, `refine_spec` and `human`. |
-| `execution_location` | `local`, `cloud`, or `null` | See [execution location](selection-criteria.md#execution-location). `null` for `refine_spec` and `human`. |
+| `execution_location` | `local`, `cloud`, or `null` | See [execution location](../selection/selection-criteria.md#execution-location). `null` for `refine_spec` and `human`. |
 | `coordinator` | object | `review_loop` only: `{profile, model_family, effort, persona}` of the loop's sub-coordinator. |
 | `steps` | array | `review_loop` only: the `implement`, `review` and `fix` steps, each with `profile`, `model_family`, `effort` and `unit`; the review step adds `agent` and `fresh_context`. The implement profile is keyed by `novelty`. |
 | `max_cycles` | integer | `review_loop` only: fix cycles before the closing review (default 2). |
@@ -98,8 +101,8 @@ A `plan` block with `writes_code: true`, or with `user_override.pattern: decompo
 | `review_policy` | object | R4b only: `{reviewer, fix, max_fix_rounds, on_unresolved}`. The single block is reviewed, fixed, and converted to the loop after `max_fix_rounds` unresolved rounds. |
 | `rule` | string | The rule that fired, such as `R8.3`, `R0` or `U0(R8.2)`. The audit trail. |
 | `rationale` | string | Generated text naming the profile, the rule and the reason. Under a target that changed the family, it ends with what the target runs instead. |
-| `target` | string; absent without a target | The [target](selection-criteria.md#targets) whose family mapping applied. Every `model_family` in the response is mapped by it. |
+| `target` | string; absent without a target | The [target](../selection/selection-criteria.md#targets) whose family mapping applied. Every `model_family` in the response is mapped by it. |
 | `selected_family` | `haiku`, `mai`, `sonnet`, `opus`; absent unless mapped | The family the rules chose for the block, present only when the target mapped it to a different `model_family`. |
 
-The output flags are in [commands](commands.md): `--fields` keeps only some response fields, and `rung table` and
-`rung plan` render a whole blocks file. A worked response for each shape is on the [use cases](use-cases/_index.md).
+The output flags are in [commands](../commands.md): `--fields` keeps only some response fields, and `rung table` and
+`rung plan` render a whole blocks file. A worked response for each shape is on the [use cases](../use-cases/_index.md).

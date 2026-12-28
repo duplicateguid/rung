@@ -1,10 +1,13 @@
 ---
 title: "Risky code"
+description: "How blocks in critical and ordinary risk domains are selected."
+icon: "warning"
+weight: 310
 ---
 
 A block is *risky* when `writes_code` is true and `risk_domains` is not empty. What happens next depends on **which**
 domain, and on whether the block is **certain** or **uncertain** (see
-[selection criteria](../selection-criteria.md#r4-critical-and-ordinary-risk-certain-and-uncertain-blocks)).
+[selection criteria](../selection/selection-criteria.md#r4-critical-and-ordinary-risk-certain-and-uncertain-blocks)).
 
 | Class | Domains | Meaning |
 | --- | --- | --- |
@@ -140,5 +143,5 @@ rung select --fields id,pattern,profile,model_family,effort,requires_independent
 
 ## Choosing which domains are critical
 
-`critical_domains` is data. [Changing the rules](../changing-the-rules.md#change-a-section) shows moving `billing` into
+`critical_domains` is data. [Changing the rules](../reference/changing-the-rules.md#change-a-section) shows moving `billing` into
 it, which sends scenario 3 to the loop.

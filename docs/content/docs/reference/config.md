@@ -1,5 +1,8 @@
 ---
 title: "Config reference"
+description: "The sections of the rules file."
+icon: "settings"
+weight: 220
 ---
 
 The rules are a YAML file with a fixed set of top-level sections. The built-in file is
@@ -69,11 +72,11 @@ Each entry of `rules` has this shape:
   that decided the rule.
 - Rules are evaluated in order and the first match wins. The last rule must be a catch-all (`when: {all: []}`).
 
-The [selection criteria](selection-criteria.md#ordered-rules) describe the default rules one by one.
+The [selection criteria](../selection/selection-criteria.md#ordered-rules) describe the default rules one by one.
 
 ## Pricing
 
-`pricing` is the table the [audit](audit-report.md#cost) prices calls with, in US dollars per million tokens. It has
+`pricing` is the table the [audit](../audit/audit-report.md#cost) prices calls with, in US dollars per million tokens. It has
 `rates` (a named row of `input`, `cached_input`, `output`, optional cache-write rates, an optional `long_prompt` tier
 and an optional `fast` rate), `models` (an ordered list of `{match, rate}` patterns; the first match on the lower-cased
 model id wins; a model that matches nothing is unpriced) and `modifiers` (the speed and inference-geography values that
@@ -97,7 +100,7 @@ targets:
 
 A target name matches `[a-z][a-z0-9-]*`. Both sides of a mapping must be families, and the family mapped to must have
 limits in `families`, because the effort is clamped to its range. Which target applies, and how the response shows the
-mapping, is in [selection criteria](selection-criteria.md#targets).
+mapping, is in [selection criteria](../selection/selection-criteria.md#targets).
 
 Like any section, a `targets` in your file replaces the built-in one whole, so list every target you use. To run the
 mai profiles on Sonnet in Claude Code:

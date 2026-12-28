@@ -1,5 +1,8 @@
 ---
 title: "Audit"
+description: "Check what was spawned against what was selected, and price the calls."
+icon: "fact_check"
+weight: 400
 ---
 
 `rung audit` answers three questions about a finished fleet of delegated work: did every spawn use the model family and
@@ -64,7 +67,7 @@ because it posts nothing.
 A coordinator that owns several pull requests is audited once per pull request, with `--pr`: each run gates that pull
 request only, keeps only the blocks whose merged pull request names them plus the review-fix blocks that address it,
 numbers the rounds from that pull request's own review submission times, and keeps its own comment. See
-[auditing a multi-PR coordinator](use-cases/audit-multi-pr-coordinator.md).
+[auditing a multi-PR coordinator](../use-cases/audit-multi-pr-coordinator.md).
 
 ## Reading the report
 
@@ -89,7 +92,7 @@ A finding is one of:
 | --- | --- |
 | `model_not_passed` | The spawn left out the model, so it silently inherited the default. |
 | `effort_not_passed` | The spawn left out the effort, with the same consequence. |
-| `undeclared_added_block` | A review-fix block ran that has no row in `blocks.json`: an [added block](use-cases/added-blocks.md) was spawned without a selector result. |
+| `undeclared_added_block` | A review-fix block ran that has no row in `blocks.json`: an [added block](../use-cases/added-blocks.md) was spawned without a selector result. |
 | `spawn_failed` | Every attempt at a block failed to start. |
 
 Each block ends with a verdict: `ok`, `effort_not_recorded`, `justified` (a recorded override covers the pair),
@@ -102,7 +105,7 @@ With a pull request scope, a **round** is the number of reviews submitted before
 shows the block, its unit (`child` or `task`), the pair passed and the pair actually used with its calls, the cost and
 the selector rule (or `undeclared_added_block`); each round has a subtotal and its share of the total cost. Without
 review times, everything is one `unscoped` round. A worked table is on
-[the multi-PR page](use-cases/audit-multi-pr-coordinator.md#reading-the-comment-rounds).
+[the multi-PR page](../use-cases/audit-multi-pr-coordinator.md#reading-the-comment-rounds).
 
 ### Cost
 

@@ -94,7 +94,7 @@ Inside Claude Code or Copilot, `--target` can be left out. A newer `rung` rewrit
 [the skill](docs/content/docs/commands.md#skill).
 
 See [Commands](docs/content/docs/commands.md) for every command, flag and exit code, and
-[Worked examples](docs/content/docs/worked-examples.md) for descriptors and the selections `rung` makes for them.
+[Worked examples](docs/content/docs/selection/worked-examples.md) for descriptors and the selections `rung` makes for them.
 
 ## Documentation
 
@@ -104,14 +104,14 @@ the Markdown pages below.
 | Page | Contents |
 |---|---|
 | [Overview](docs/content/docs/_index.md) | Index of the documentation |
-| [Selection criteria](docs/content/docs/selection-criteria.md) | The ladder, the ordered rules, the override, escalation and review |
-| [Rationale](docs/content/docs/rationale.md) | Why the default rules look the way they do |
-| [Schema](docs/content/docs/schema.md) | The request and the response, field by field |
-| [Config](docs/content/docs/config.md) | The sections of the config file |
-| [Changing the rules](docs/content/docs/changing-the-rules.md) | Writing your own config and checking it |
-| [Worked examples](docs/content/docs/worked-examples.md) | Descriptors in, selections out |
+| [Selection criteria](docs/content/docs/selection/selection-criteria.md) | The ladder, the ordered rules, the override, escalation and review |
+| [Rationale](docs/content/docs/selection/rationale.md) | Why the default rules look the way they do |
+| [Schema](docs/content/docs/reference/schema.md) | The request and the response, field by field |
+| [Config](docs/content/docs/reference/config.md) | The sections of the config file |
+| [Changing the rules](docs/content/docs/reference/changing-the-rules.md) | Writing your own config and checking it |
+| [Worked examples](docs/content/docs/selection/worked-examples.md) | Descriptors in, selections out |
 | [Use cases](docs/content/docs/use-cases/_index.md) | Risky code, the review loop, debugging, reviews, added blocks |
-| [Audit](docs/content/docs/audit.md) | The adherence audit; see also [audit-run.md](docs/content/docs/audit-run.md) and [audit-report.md](docs/content/docs/audit-report.md) |
+| [Audit](docs/content/docs/audit/_index.md) | The adherence audit; see also [the close-out audit run](docs/content/docs/audit/audit-run.md) and [the adherence report](docs/content/docs/audit/audit-report.md) |
 
 ## Config
 
@@ -120,8 +120,8 @@ section and rule. Your own file is `$XDG_CONFIG_HOME/rung/config.yaml` (`~/.conf
 writes the defaults there, `rung config show` prints the rules in effect, and `--rules path` uses another file instead.
 A user rules file replaces whole top-level sections of the defaults (`rules`, `ladder`, `pricing`
 and so on). Nothing is deep-merged, so an overridden section must be complete. The merged result is decoded strictly
-and validated, so a missing, unknown or null key is an error. See [Config](docs/content/docs/config.md) for the sections and
-[Changing the rules](docs/content/docs/changing-the-rules.md) for how to change them.
+and validated, so a missing, unknown or null key is an error. See [Config](docs/content/docs/reference/config.md) for the sections and
+[Changing the rules](docs/content/docs/reference/changing-the-rules.md) for how to change them.
 
 ## Copilot session data
 
@@ -158,7 +158,7 @@ The files in `schemas/` are generated from the Go types and a test fails when th
 | `projects/rung/internal/model/` | Domain types: the selection request (descriptor), response and enums, with strict decoding and validation |
 | `projects/rung/internal/rules/` | The rules config types (ladder, typed rule predicates, templates, price table), their validation, loading and the embedded defaults (`default.yaml`) |
 | `projects/rung/internal/engine/` | The selection engine: the first matching rule, then the user override (U0), then escalation on a retry (R0), producing a response byte-identical to the Python selector's |
-| `projects/rung/internal/audit/` | The spawn audit: the spawn and usage records shared by the Claude Code and GitHub Copilot readers, and the adherence report (matching, verdicts, cost, PR-comment rounds; see [Audit report](docs/content/docs/audit-report.md)) |
+| `projects/rung/internal/audit/` | The spawn audit: the spawn and usage records shared by the Claude Code and GitHub Copilot readers, and the adherence report (matching, verdicts, cost, PR-comment rounds; see [Audit report](docs/content/docs/audit/audit-report.md)) |
 | `projects/rung/internal/schemagen/` | Schema generation |
 | `projects/rung/internal/skill/` | The embedded agent skill (`SKILL.md`), its version stamp, install directories and startup refresh |
 | `projects/rung/internal/source/claude/` | Reads Claude Code transcripts into the audit records; desktop child sessions are linked through the app's session metadata |
