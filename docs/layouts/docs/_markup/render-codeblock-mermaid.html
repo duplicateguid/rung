@@ -1,0 +1,29 @@
+{{- /* Renders a ```mermaid block as an interactive diagram viewer (zoom, pan,
+       fullscreen). Optional fence attributes: title="..." and height="480px".
+       The Mermaid source travels in data-mermaid and is rendered in the browser
+       by assets/js/mermaid/diagram-viewer.js; the <noscript> block keeps the
+       source readable without JavaScript.
+
+       The first diagram of a page also writes the script tags. It must not set
+       "hasMermaid" in the page store: that makes the theme load its own copy of
+       Mermaid as well. The store keeps which diagram that was, not just that
+       there was one: it outlives a rebuild under `hugo server`, where the same
+       diagram has to write the tags again. */ -}}
+{{- $scriptsKey := "diagramViewerScripts" -}}
+{{- $id := printf "diagram-%d" .Ordinal -}}
+{{- $title := .Attributes.title | default (printf "Diagram %d" (add .Ordinal 1)) -}}
+{{- $height := .Attributes.height | default "" -}}
+<figure class="diagram-viewer" data-diagram-id="{{ $id }}" data-diagram-title="{{ $title }}" data-diagram-height="{{ $height }}" data-mermaid="{{ .Inner }}">
+    <noscript><pre>{{ .Inner }}</pre></noscript>
+</figure>
+{{- if eq (.Page.Store.Get $scriptsKey | default $id) $id -}}
+  {{- .Page.Store.Set $scriptsKey $id -}}
+  {{- range slice "mermaid-elk.min.js" "svg-pan-zoom.min.js" "diagram-viewer.js" -}}
+    {{- with resources.Get (printf "js/mermaid/%s" .) -}}
+      {{- $js := . | fingerprint "sha384" }}
+<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+    {{- else -}}
+      {{- errorf "a page has a mermaid block but assets/js/mermaid/%s is missing (see assets/js/mermaid/README.md)" . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

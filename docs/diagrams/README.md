@@ -53,10 +53,10 @@ is framed rather than inlined.
 
 ### Theme sync
 
-E25DX marks the theme with `data-color="light|dark"` on `<html>`. The shortcode starts the frame with
-`?theme=light|dark` and posts `{type: 'archify-theme', theme}` to it on load and whenever the theme changes.
-`theme-sync.js`, inside the frame, accepts the message only from the parent window and the same origin, then clicks
-Archify's own theme button and restores the reader's stored preference, so the site theme never leaks into the
+The docs theme marks dark mode with a `data-dark-mode` attribute on `<html>`, absent in light mode. The shortcode starts
+the frame with `?theme=light|dark` and posts `{type: 'archify-theme', theme}` to it on load and whenever the theme
+changes. `theme-sync.js`, inside the frame, accepts the message only from the parent window and the same origin, then
+clicks Archify's own theme button and restores the reader's stored preference, so the site theme never leaks into the
 full-screen page.
 
 ## The Archify pin

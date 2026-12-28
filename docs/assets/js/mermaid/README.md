@@ -1,7 +1,7 @@
 # Self-hosted Mermaid
 
-Served from the site itself; nothing is loaded from a CDN. Loaded only on pages with a ```` ```mermaid ```` block
-(`layouts/_partials/docs/mermaid.html`).
+Served from the site itself; nothing is loaded from a CDN. `layouts/docs/_markup/render-codeblock-mermaid.html`
+loads it, only on pages with a ```` ```mermaid ```` block, in place of the Mermaid copy that comes with the theme.
 
 | File | Source |
 | --- | --- |
