@@ -179,3 +179,7 @@ Every pull request into `main`, other than a docs-only one, raises the version i
 with a binary for each [platform](#install), through [golem](https://github.com/duplicateguid/golem)'s shared workflow. It
 builds them all on Linux and smoke-tests the Linux one, and publishes only when the tests pass, on Windows and macOS too. It also tags the commit `projects/rung/vX.Y.Z`, the tag Go uses to
 resolve the module's version.
+
+## License
+
+rung is licensed under the [Apache License 2.0](LICENSE).
